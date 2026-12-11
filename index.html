@@ -1,0 +1,1343 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>社会科 基礎ドリル</title>
+<style>
+:root{
+  --bg:#f4f1ea; --card:#ffffff; --ink:#222; --sub:#5a5a5a; --line:#d6d0c4;
+  --main:#1f4e79; --main-l:#e6eef7;
+  --ok:#1b7a3a; --ok-bg:#e3f4e8; --ng:#b3261e; --ng-bg:#fbe6e4; --warn:#9a5b00;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0; background:var(--bg); color:var(--ink);
+  font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP","Noto Sans CJK JP","Yu Gothic UI","Meiryo",sans-serif;
+  font-size:18px; line-height:1.6;
+}
+header.app{background:var(--main); color:#fff}
+header.app div{max-width:720px; margin:0 auto; padding:10px 16px; font-size:19px; font-weight:bold}
+.wrap{max-width:720px; margin:0 auto; padding:8px 14px 40px}
+.card{background:var(--card); border:1px solid var(--line); border-radius:12px; padding:18px; margin:14px 0}
+h2{font-size:19px; margin:0 0 12px; border-left:6px solid var(--main); padding-left:10px; line-height:1.4}
+h3{font-size:16px; margin:14px 0 8px; color:var(--sub)}
+.hidden{display:none !important}
+.note{font-size:15px; color:var(--sub); margin:8px 0 0}
+.warn{color:var(--warn)}
+
+/* 選択肢（ラジオ） */
+.opts{display:grid; grid-template-columns:repeat(auto-fill,minmax(110px,1fr)); gap:10px}
+.opt{position:relative; display:block}
+#catOpts .opt:first-child{grid-column:1/-1}
+.opt input{position:absolute; opacity:0; width:1px; height:1px}
+.opt span{
+  display:flex; align-items:center; justify-content:center; min-height:58px; padding:8px;
+  border:2px solid var(--line); border-radius:10px; background:#fff; font-size:18px; font-weight:bold;
+  text-align:center; cursor:pointer; user-select:none;
+}
+.opt input:checked + span{border-color:var(--main); background:var(--main-l); color:var(--main); box-shadow:inset 0 0 0 2px var(--main)}
+.opt input:focus-visible + span{outline:3px solid #f0a500; outline-offset:2px}
+
+/* ボタン */
+button{font-family:inherit}
+.btn{
+  display:block; width:100%; min-height:60px; border:none; border-radius:12px;
+  background:var(--main); color:#fff; font-size:20px; font-weight:bold; cursor:pointer; padding:10px;
+  touch-action:manipulation;
+}
+.btn:active{transform:translateY(1px)}
+.btn.sub{background:#fff; color:var(--main); border:2px solid var(--main)}
+.btn:focus-visible{outline:3px solid #f0a500; outline-offset:2px}
+.row2{display:grid; grid-template-columns:1fr 1fr; gap:10px}
+
+/* 出題画面 */
+.status{
+  position:sticky; top:0; z-index:5; background:var(--bg); padding:8px 0 6px;
+  display:flex; align-items:center; gap:10px; flex-wrap:wrap;
+}
+.status .pill{background:#fff; border:1px solid var(--line); border-radius:999px; padding:4px 12px; font-weight:bold; font-size:16px}
+.status .timer{font-variant-numeric:tabular-nums}
+.status .timer.low{color:#fff; background:var(--ng); border-color:var(--ng)}
+.status .quit{margin-left:auto; background:#fff; border:1px solid var(--sub); color:var(--sub); border-radius:8px; padding:6px 12px; font-size:15px; cursor:pointer; min-height:40px}
+.bar{height:8px; background:#e2ddd2; border-radius:4px; overflow:hidden; width:100%}
+.bar i{display:block; height:100%; background:var(--main); width:0}
+.round{background:#fff4d6; border:1px solid #e8c66a; border-radius:10px; padding:10px 12px; margin:10px 0 0; font-weight:bold}
+.tag{display:inline-block; font-size:14px; background:var(--main-l); color:var(--main); border-radius:6px; padding:2px 8px; margin-bottom:8px; font-weight:bold}
+.qtext{font-size:22px; font-weight:bold; line-height:1.55; margin:4px 0 16px; word-break:break-word}
+.choices{display:grid; gap:10px}
+.choice{
+  display:flex; align-items:center; gap:12px; width:100%; min-height:62px; text-align:left;
+  background:#fff; border:2px solid var(--line); border-radius:12px; padding:10px 14px;
+  font-size:19px; color:var(--ink); cursor:pointer; touch-action:manipulation;
+}
+.choice .no{flex:0 0 32px; height:32px; border-radius:50%; background:var(--main-l); color:var(--main); display:flex; align-items:center; justify-content:center; font-weight:bold; font-size:16px}
+.choices.tf{grid-template-columns:1fr 1fr}
+.choices.tf .choice{justify-content:center; font-size:44px; font-weight:bold; min-height:96px}
+.choice:disabled{cursor:default; opacity:1}
+.choice.correct{border-color:var(--ok); background:var(--ok-bg)}
+.choice.wrong{border-color:var(--ng); background:var(--ng-bg)}
+.choice.dim{opacity:.55}
+@media (hover:hover){ .choice:not(:disabled):hover{border-color:var(--main); background:#f5f8fc} }
+
+.feedback{border-radius:12px; padding:14px; margin-top:14px}
+.feedback.ok{background:var(--ok-bg); border:2px solid var(--ok)}
+.feedback.ng{background:var(--ng-bg); border:2px solid var(--ng)}
+.feedback .head{font-size:22px; font-weight:bold; margin-bottom:4px}
+.feedback.ok .head{color:var(--ok)}
+.feedback.ng .head{color:var(--ng)}
+.feedback .exp{font-size:17px}
+.feedback .btn{margin-top:12px}
+
+/* 結果画面 */
+.score{display:grid; grid-template-columns:repeat(3,1fr); gap:8px; text-align:center}
+.score div{background:var(--main-l); border-radius:10px; padding:10px 4px}
+.score b{display:block; font-size:30px; color:var(--main); line-height:1.3}
+.score small{font-size:14px; color:var(--sub)}
+.miss{border-top:1px solid var(--line); padding:10px 0}
+.miss .mq{font-weight:bold}
+.miss .ma{font-size:16px}
+.miss .ma .c{color:var(--ok); font-weight:bold}
+.miss .ma .y{color:var(--ng)}
+.miss .me{font-size:15px; color:var(--sub)}
+.meta{font-size:14px; color:var(--sub)}
+
+@media (max-width:420px){
+  body{font-size:17px}
+  .qtext{font-size:20px}
+  .choice{font-size:18px}
+  .score b{font-size:26px}
+}
+/* ===== 先生用画面 ===== */
+.sel{width:100%; font-size:17px; padding:10px; border:2px solid var(--line); border-radius:10px; background:#fff; font-family:inherit}
+.chk{display:flex; align-items:center; gap:10px; margin-top:14px; font-size:17px; cursor:pointer}
+.chk input{width:22px; height:22px}
+.opt small{font-weight:normal; font-size:14px}
+.opt span{flex-direction:column}
+.tlink{text-align:center; margin-top:28px}
+.tlink a{color:var(--sub); font-size:14px}
+body.wide .wrap{max-width:900px}
+.ptool{display:grid; grid-template-columns:2fr 1fr 1fr; gap:10px; margin:14px 0 6px}
+.ptool .btn{min-height:52px; font-size:17px}
+#sheet{overflow-x:auto}
+
+/* ===== A4プリント ===== */
+.page{background:#fff; color:#000; width:210mm; max-width:100%; min-height:297mm; margin:16px auto; padding:13mm 14mm; box-shadow:0 2px 8px rgba(0,0,0,.18); font-size:10pt; line-height:1.45}
+.ph{border-bottom:2px solid #000; margin-bottom:4mm; padding-bottom:2mm}
+.pt{font-size:16pt; font-weight:bold}
+.ps{font-size:9.5pt}
+.pn{display:flex; gap:6mm; margin-top:2mm; font-size:10.5pt; align-items:flex-end}
+.pn .nm{flex:1; border-bottom:1px solid #000}
+.pn .sc{border:1px solid #000; padding:1mm 3mm}
+.inst{font-size:10pt; margin:0 0 3mm}
+.cols2{column-count:2; column-gap:8mm}
+.item{break-inside:avoid; page-break-inside:avoid}
+.ich{border-bottom:1px dotted #999; padding:1.2mm 0; display:flex; gap:2mm; align-items:flex-end}
+.ich-m{flex:1}
+.ich-q b{display:inline-block; min-width:6mm}
+.ny-row{display:flex; gap:3mm; align-items:flex-end}
+.ny-row > .ny-c, .ny-row > .ny-q{flex:1}
+.dm-top{break-inside:avoid; page-break-inside:avoid}
+.abox{flex:none}
+.ich-c{padding-left:6mm; font-size:9.5pt}
+.ich-c span, .ny-c span{display:inline-block; margin-right:5mm}
+.ich-a, .ny-a{text-align:right; font-size:9pt}
+.abox{display:inline-block; border:1px solid #000; height:6.5mm; vertical-align:middle}
+.abox.s{width:16mm} .abox.l{width:55mm}
+.dm{margin-bottom:5mm}
+.dm-h, .dm-ah{font-weight:bold; margin:2.5mm 0 1.5mm; break-after:avoid}
+.dm-n{display:inline-block; border:1.5px solid #000; width:7mm; text-align:center; margin-right:2mm; font-weight:bold}
+.mat{border:1px solid #000; padding:2.5mm 3mm; margin:0 0 2mm 9mm; break-inside:avoid; font-size:10pt}
+.mt{border-collapse:collapse; width:100%}
+.mt th, .mt td{border:1px solid #000; padding:.8mm 2mm; text-align:left}
+.mt th{background:#eee}
+.cards{display:grid; gap:2mm}
+.cd{border:1px solid #666; padding:1.5mm 2.5mm}
+.cd b{display:inline-block; border:1px solid #000; width:6mm; text-align:center; margin-right:2mm}
+.talk p{margin:.5mm 0}
+.memo{margin:0; padding-left:5mm}
+.fig{display:block; margin:0 auto}
+.ny{margin:0 0 1.6mm 9mm}
+.ny-c{padding-left:6mm}
+.wbox{border:1px solid #000; height:14mm; margin:1mm 0 1mm 6mm}
+.keys{border-collapse:collapse; width:100%; font-size:9pt; line-height:1.35; margin-bottom:2mm}
+.keys th, .keys td{border:1px solid #000; padding:.6mm 1.6mm; vertical-align:top; text-align:left}
+.keys td:first-child{width:10mm; text-align:center}
+.keys .ka{width:32%; font-weight:bold}
+.kp{font-weight:normal; font-size:9pt; margin-top:1mm}
+.unit{font-weight:normal; font-size:8.5pt; margin-left:3mm}
+.dm-ans{break-inside:avoid}
+.keys .kk{width:13mm; text-align:center; font-size:8.5pt}
+.keys .kpt{width:9mm; text-align:center; font-weight:bold}
+.keys th{background:#eee}
+.kousei{break-inside:avoid; margin-bottom:5mm}
+.kt th, .kt td{text-align:center; vertical-align:middle}
+.kt .n{width:9mm} .kt .fm{width:34mm; font-size:8pt} .kt .ptc{width:11mm}
+.kt td:nth-child(2){text-align:left}
+.kt .tt td{font-weight:bold; background:#f4f4f4}
+.unit2{font-size:7.5pt; color:#333}
+.bal{display:flex; align-items:center; gap:2mm; margin:1.5mm 0; font-size:8.5pt}
+.bal span{width:9mm; font-weight:bold}
+.bbar{flex:1; display:flex; border:1px solid #000; height:6mm; overflow:hidden}
+.bbar i{font-style:normal; display:flex; align-items:center; justify-content:center; white-space:nowrap; overflow:hidden; border-right:1px solid #000;
+  -webkit-print-color-adjust:exact; print-color-adjust:exact}
+.bbar i:last-child{border-right:none}
+.bk{background:#dbe7f3} .bt{background:#f7dccb} .ba0{background:#e1efd8} .ba1{background:#f6e7c1} .ba2{background:#e3dcef}
+.kn{font-size:8pt; margin:1.5mm 0 0}
+.ptag{font-size:8pt; margin-left:2mm; white-space:nowrap}
+
+@page{size:A4; margin:12mm 13mm}
+@media print{
+  header.app, .no-print, #setup, #quiz, #result, #teacher{display:none !important}
+  body{background:#fff}
+  .wrap, body.wide .wrap{max-width:none; padding:0}
+  #sheet{overflow:visible}
+  .page{width:auto; min-height:0; margin:0; padding:0 1mm 0 0; box-shadow:none}
+  .page + .page{break-before:page; page-break-before:always}
+}
+@media (max-width:600px){ .ptool{grid-template-columns:1fr} }
+</style>
+</head>
+<body>
+<header class="app"><div>社会科 基礎ドリル</div></header>
+
+<main class="wrap">
+
+<!-- ===== スタート画面 ===== -->
+<section id="setup">
+  <div class="card">
+    <h2>① 分野をえらぶ</h2>
+    <div class="opts" id="catOpts"></div>
+  </div>
+
+  <div class="card">
+    <h2>② やり方をえらぶ</h2>
+    <h3>時間制（時間内にできるだけ多く解く）</h3>
+    <div class="opts" id="timeOpts"></div>
+    <h3>問題数制（決まった数を解いたら終わり）</h3>
+    <div class="opts" id="countOpts"></div>
+    <p class="note warn hidden" id="loopNote"></p>
+  </div>
+
+  <button class="btn" id="startBtn">スタート</button>
+  <p class="note">名前などを入力する必要はありません。答えや結果はどこにも送信されません。</p>
+  <p class="tlink"><a href="#print" id="teacherLink">先生用：A4プリントを作る</a></p>
+</section>
+
+<!-- ===== 出題画面 ===== -->
+<section id="quiz" class="hidden">
+  <div class="status">
+    <span class="pill" id="qNum">第1問</span>
+    <span class="pill" id="scoreNow">正解 0</span>
+    <span class="pill timer hidden" id="timer">残り 00:00</span>
+    <button class="quit" id="quitBtn">やめる</button>
+    <div class="bar"><i id="barFill"></i></div>
+  </div>
+  <div class="round hidden" id="roundNote"></div>
+  <div class="card">
+    <span class="tag" id="qTag"></span>
+    <div class="qtext" id="qText"></div>
+    <div class="choices" id="choices"></div>
+    <div class="feedback hidden" id="feedback">
+      <div class="head" id="fbHead"></div>
+      <div class="exp" id="fbExp"></div>
+      <button class="btn" id="nextBtn">次へ</button>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 結果画面 ===== -->
+<section id="result" class="hidden">
+  <div class="card">
+    <h2 id="resTitle">結果</h2>
+    <p class="note warn hidden" id="resNote"></p>
+    <div class="score">
+      <div><small>答えた問題</small><b id="resAnswered">0</b><small>問</small></div>
+      <div><small>正解</small><b id="resCorrect">0</b><small>問</small></div>
+      <div><small>正答率</small><b id="resRate">0</b><small>%</small></div>
+    </div>
+    <p class="meta" id="resMeta"></p>
+  </div>
+  <div class="row2">
+    <button class="btn" id="retryBtn">もう一度挑戦する</button>
+    <button class="btn sub" id="homeBtn">最初の画面へ</button>
+  </div>
+  <div class="card">
+    <h2>まちがえた問題</h2>
+    <div id="missList"></div>
+  </div>
+  <p class="note">結果は保存されません。先生の指示があれば、この画面を見せるか、スクリーンショットを撮ってください。</p>
+</section>
+
+
+<!-- ===== 先生用：プリント作成 ===== -->
+<section id="teacher" class="hidden">
+  <div class="card">
+    <h2>先生用：A4プリントを作る</h2>
+    <p class="note" style="margin-top:0">「プリントを作る」を押すたびに、問題と選択肢の順番が入れかわった新しいプリントができます。</p>
+  </div>
+  <div class="card">
+    <h2>① プリントの種類</h2>
+    <div class="opts">
+      <label class="opt"><input type="radio" name="ptype" value="ichimon" checked><span>一問一答<br><small>（アプリと同じ問題）</small></span></label>
+      <label class="opt"><input type="radio" name="ptype" value="nyushi"><span>入試問題スタイル<br><small>（資料つき大問）</small></span></label>
+    </div>
+  </div>
+  <div class="card" id="pIchimon">
+    <h2>② 分野・単元・問題数</h2>
+    <div class="opts" id="pCatOpts"></div>
+    <h3>単元（中学校学習指導要領の内容項目）</h3>
+    <select id="pUnit" class="sel"></select>
+    <h3>問題数</h3>
+    <div class="opts" id="pCountOpts"></div>
+    <p class="note">選んだ単元の問題が足りないときは、ある分だけ出題します。</p>
+  </div>
+  <div class="card hidden" id="pNyushi">
+    <h2>② 分野</h2>
+    <div class="opts" id="pAreaOpts"></div>
+    <p class="note">「全分野」は、山形県の公立高校入試と同じく、地理2題・歴史2題・公民2題の順で6題を出します。</p>
+  </div>
+  <div class="card">
+    <h2>③ そのほか</h2>
+    <h3>プリントのタイトル</h3>
+    <input type="text" id="pTitle" class="sel" value="社会科 自習課題">
+    <label class="chk"><input type="checkbox" id="pAnswer" checked> 解答・解説のページをつける（別ページに印刷されます）</label>
+    <label class="chk"><input type="checkbox" id="pKousei" checked> 出題構成表（分野・観点・配点のバランス表）をつける</label>
+    <label class="chk"><input type="checkbox" id="pTag"> 問題用紙の各問に観点と配点を表示する（入試スタイルのみ）</label>
+  </div>
+  <div class="row2">
+    <button class="btn" id="pMake">プリントを作る</button>
+    <button class="btn sub" id="pBack">生徒用の画面へ</button>
+  </div>
+</section>
+
+<!-- ===== 先生用：プリントのプレビュー ===== -->
+<section id="printView" class="hidden">
+  <div class="ptool no-print">
+    <button class="btn" id="pPrint">印刷する／PDFで保存</button>
+    <button class="btn sub" id="pRemake">問題を入れかえて作り直す</button>
+    <button class="btn sub" id="pEdit">設定にもどる</button>
+  </div>
+  <p class="note no-print">印刷画面で「送信先」を「PDFに保存」にすると、PDFファイルにできます。用紙サイズはA4を選んでください。</p>
+  <div id="sheet"></div>
+</section>
+
+</main>
+
+<script>
+/* =====================================================================
+   問題データ
+   ---------------------------------------------------------------------
+   問題を増やすときは、下の QUESTIONS に同じ形で1行ずつ追加します。
+   id     : 重複しない番号（W=世界史, J=日本史, G=地理, C=公民）
+   cat    : 分野  world / japan / geo / civics
+   type   : "choice"（四択） または "tf"（○×）
+   q      : 問題文
+   choices: 四択の選択肢（4つ）。answer は正解の位置（0〜3）。
+            ※画面では選択肢の順番はランダムに並べかえて表示されます。
+   answer : ○×問題では true（○が正解） / false（×が正解）
+   exp    : 短い解説
+   unit   : 中学校学習指導要領（平成29年告示）社会の内容項目（下の UNITS を参照）
+   ===================================================================== */
+const QUESTIONS = [
+/* ---------- 世界史 ---------- */
+{id:"W001",cat:"world",unit:"H-B1",type:"choice",q:"古代エジプトで、王の墓としてつくられた巨大な建造物は？",choices:["ピラミッド","ジッグラト","パルテノン神殿","コロッセウム"],answer:0,exp:"ピラミッドはエジプトの王（ファラオ）の墓とされます。ジッグラトはメソポタミアの神殿の塔です。"},
+{id:"W002",cat:"world",unit:"H-B1",type:"choice",q:"メソポタミア文明で使われた、粘土板に刻んだ文字は？",choices:["くさび形文字","甲骨文字","漢字","アルファベット"],answer:0,exp:"葦（あし）のペンを粘土に押しつけて書いたため、くさびのような形になりました。"},
+{id:"W003",cat:"world",unit:"H-B1",type:"choice",q:"古代ギリシアで、市民が直接政治に参加する民主政が発達したポリス（都市国家）は？",choices:["アテネ","スパルタ","ローマ","カルタゴ"],answer:0,exp:"アテネでは成年男性市民が民会に参加して政治を決めました。スパルタは軍事を重んじたポリスです。"},
+{id:"W004",cat:"world",unit:"H-B1",type:"tf",q:"仏教を開いたのはイエスである。",answer:false,exp:"仏教を開いたのはインドのガウタマ＝シッダールタ（ブッダ）です。イエスはキリスト教を開きました。"},
+{id:"W005",cat:"world",unit:"H-B1",type:"choice",q:"紀元前3世紀に中国を初めて統一し、「皇帝」という称号を初めて使った人物は？",choices:["始皇帝","劉邦","孔子","チンギス＝ハン"],answer:0,exp:"秦の始皇帝は、文字・貨幣・ものさしなどを統一しました。"},
+{id:"W006",cat:"world",unit:"H-B1",type:"choice",q:"キリスト教を開いた人物は？",choices:["イエス","ムハンマド","ブッダ","孔子"],answer:0,exp:"イエスの教えをもとにキリスト教が生まれ、のちにローマ帝国の国教となりました。"},
+{id:"W007",cat:"world",unit:"H-B1",type:"choice",q:"7世紀にアラビア半島でイスラーム教を開いた人物は？",choices:["ムハンマド","イエス","ブッダ","孔子"],answer:0,exp:"ムハンマドは唯一の神アッラーの教えを説きました。聖典は『コーラン（クルアーン）』です。"},
+{id:"W008",cat:"world",unit:"H-B1",type:"tf",q:"儒教（儒学）のもととなる教えを説いたのは孔子である。",answer:true,exp:"孔子は古代中国の思想家で、「仁」や礼を重んじる教えを説きました。"},
+{id:"W009",cat:"world",unit:"H-B2",type:"choice",q:"13世紀初めにモンゴルの遊牧民を統一し、モンゴル帝国をつくった人物は？",choices:["チンギス＝ハン","フビライ＝ハン","始皇帝","ナポレオン"],answer:0,exp:"チンギス＝ハンがモンゴル帝国を建国しました。孫のフビライ＝ハンは国号を元とし、日本にも攻めてきました。"},
+{id:"W010",cat:"world",unit:"H-B3",type:"choice",q:"1492年に大西洋を横断し、カリブ海の島に到達した航海者は？",choices:["コロンブス","マゼラン","バスコ＝ダ＝ガマ","マルコ＝ポーロ"],answer:0,exp:"コロンブスはスペインの援助を受けて西へ航海しました。本人はインドに着いたと考えていました。"},
+{id:"W011",cat:"world",unit:"H-B3",type:"choice",q:"16世紀にドイツで、教会のあり方を批判して宗教改革を始めた人物は？",choices:["ルター","カルヴァン","ザビエル","ガリレイ"],answer:0,exp:"ルターは免罪符（贖宥状）の販売を批判し、「聖書だけが信仰のよりどころ」と主張しました。"},
+{id:"W012",cat:"world",unit:"H-B3",type:"tf",q:"ルネサンスは、14世紀ごろイタリアで始まった文化の動きである。",answer:true,exp:"古代ギリシア・ローマの文化を見直す動きで、レオナルド＝ダ＝ヴィンチなどが活躍しました。"},
+{id:"W013",cat:"world",unit:"H-C1",type:"choice",q:"18世紀後半にイギリスで始まった、機械や工場による生産の大きな変化を何という？",choices:["産業革命","宗教改革","名誉革命","ルネサンス"],answer:0,exp:"蒸気機関の改良などで、綿織物を工場で大量に生産できるようになりました。"},
+{id:"W014",cat:"world",unit:"H-C1",type:"choice",q:"1789年に始まり、人権宣言が出された革命は？",choices:["フランス革命","アメリカ独立革命","名誉革命","ロシア革命"],answer:0,exp:"フランス革命では、自由・平等などをうたう人権宣言が出されました。"},
+{id:"W015",cat:"world",unit:"H-C1",type:"choice",q:"アメリカの独立宣言が出された年は？",choices:["1776年","1789年","1492年","1914年"],answer:0,exp:"1776年、イギリスの植民地だった13州が独立宣言を出しました。"},
+{id:"W016",cat:"world",unit:"H-C1",type:"tf",q:"第一次世界大戦は1939年に始まった。",answer:false,exp:"第一次世界大戦は1914年に始まりました。1939年に始まったのは第二次世界大戦です。"},
+{id:"W017",cat:"world",unit:"H-C1",type:"choice",q:"1917年に起こり、ソビエト政権が生まれるきっかけとなった革命は？",choices:["ロシア革命","フランス革命","辛亥革命","名誉革命"],answer:0,exp:"ロシア革命でレーニンらが政権をにぎり、のちにソビエト社会主義共和国連邦（ソ連）が成立しました。"},
+{id:"W018",cat:"world",unit:"H-C1",type:"choice",q:"1929年にアメリカから始まり、世界中に広がった深刻な不景気を何という？",choices:["世界恐慌","石油危機","産業革命","バブル経済"],answer:0,exp:"ニューヨークの株価暴落をきっかけに、多くの国で会社の倒産や失業が広がりました。"},
+{id:"W019",cat:"world",unit:"H-C2",type:"tf",q:"国際連合（国連）は、第一次世界大戦のあとにつくられた。",answer:false,exp:"国際連合は第二次世界大戦後の1945年に発足しました。第一次世界大戦後につくられたのは国際連盟です。"},
+{id:"W020",cat:"world",unit:"H-C2",type:"choice",q:"第二次世界大戦後、アメリカとソ連が直接は戦わずに対立した状態を何という？",choices:["冷戦","百年戦争","世界恐慌","ルネサンス"],answer:0,exp:"冷戦は、アメリカ中心の資本主義の国々と、ソ連中心の社会主義の国々の対立です。"},
+{id:"W021",cat:"world",unit:"H-B1",type:"choice",q:"古代中国の殷で占いに使われ、漢字のもとになった文字は？",choices:["甲骨文字","くさび形文字","象形文字（ヒエログリフ）","アルファベット"],answer:0,exp:"亀の甲羅や牛の骨に刻まれたので甲骨文字といいます。"},
+{id:"W022",cat:"world",unit:"H-B1",type:"choice",q:"古代エジプトで使われた、絵のような形の文字は？",choices:["象形文字（ヒエログリフ）","くさび形文字","甲骨文字","ハングル"],answer:0,exp:"象形文字は、パピルスという紙などに書かれました。"},
+{id:"W023",cat:"world",unit:"H-B1",type:"tf",q:"古代ローマでつくられた円形闘技場は、ピラミッドとよばれる。",answer:false,exp:"ローマの円形闘技場はコロッセウムです。ピラミッドは古代エジプトの王の墓です。"},
+{id:"W024",cat:"world",unit:"H-B1",type:"choice",q:"古代ギリシアで4年に一度開かれた競技会は、現在の何のもとになった？",choices:["オリンピック","ワールドカップ","万国博覧会","ノーベル賞"],answer:0,exp:"古代オリンピックは、神々をまつる祭典として開かれていました。"},
+{id:"W025",cat:"world",unit:"H-B1",type:"choice",q:"中国と西アジア・ヨーロッパを結び、絹などが運ばれた交易路を何という？",choices:["シルクロード","東海道","中山道","大西洋航路"],answer:0,exp:"シルクは英語で「絹」のことです。この道を通って、仏教なども伝わりました。"},
+{id:"W026",cat:"world",unit:"H-B1",type:"tf",q:"『三国志』で知られる時代の中国には、魏・呉・蜀の三つの国があった。",answer:true,exp:"3世紀の中国です。邪馬台国の卑弥呼は、このうちの魏に使いを送りました。"},
+{id:"W027",cat:"world",unit:"H-B1",type:"choice",q:"中国で隋の時代に始まった「科挙」とは何か？",choices:["役人を選ぶための試験","税を集めるしくみ","新しい宗教","兵士を集めるしくみ"],answer:0,exp:"家柄ではなく、試験の成績で役人を選ぶしくみです。"},
+{id:"W028",cat:"world",unit:"H-B2",type:"choice",q:"11世紀末から、キリスト教徒が聖地エルサレムを取りもどすために送った遠征軍は？",choices:["十字軍","無敵艦隊","バイキング","ゲルマン人"],answer:0,exp:"十字軍の遠征は約200年の間に何度も行われました。"},
+{id:"W029",cat:"world",unit:"H-B2",type:"choice",q:"『東方見聞録』で、日本を「黄金の国ジパング」と紹介したとされる人物は？",choices:["マルコ＝ポーロ","コロンブス","ザビエル","マゼラン"],answer:0,exp:"マルコ＝ポーロは元の時代の中国を訪れた商人です。この本はコロンブスにも影響をあたえました。"},
+{id:"W030",cat:"world",unit:"H-B3",type:"choice",q:"1498年にアフリカ南端を回り、インドに到達した航海者は？",choices:["バスコ＝ダ＝ガマ","コロンブス","マゼラン","マルコ＝ポーロ"],answer:0,exp:"ポルトガルのバスコ＝ダ＝ガマが、ヨーロッパからインドへの航路を開きました。"},
+{id:"W031",cat:"world",unit:"H-B3",type:"tf",q:"初めて世界一周を成しとげたのは、コロンブスの船隊である。",answer:false,exp:"初めて世界一周を成しとげたのはマゼランの船隊です（マゼラン本人は途中で亡くなりました）。"},
+{id:"W032",cat:"world",unit:"H-B3",type:"choice",q:"「モナ・リザ」をえがいた、ルネサンスの芸術家は？",choices:["レオナルド＝ダ＝ヴィンチ","ミケランジェロ","ピカソ","ゴッホ"],answer:0,exp:"レオナルド＝ダ＝ヴィンチは、絵画だけでなく科学や工学でも才能を発揮しました。"},
+{id:"W033",cat:"world",unit:"H-B3",type:"choice",q:"地動説を支持したため、宗教裁判にかけられたイタリアの科学者は？",choices:["ガリレイ","ニュートン","ダーウィン","エジソン"],answer:0,exp:"地動説は「地球が太陽のまわりを回っている」という考えです。"},
+{id:"W034",cat:"world",unit:"H-C1",type:"choice",q:"1688年、イギリスで血を流さずに国王を交代させ、議会の力を強めた革命は？",choices:["名誉革命","ピューリタン革命","フランス革命","産業革命"],answer:0,exp:"名誉革命のあと「権利章典」が出され、議会政治の基礎ができました。"},
+{id:"W035",cat:"world",unit:"H-C1",type:"choice",q:"「人民の、人民による、人民のための政治」という言葉で知られるアメリカの大統領は？",choices:["リンカン","ワシントン","ケネディ","ローズベルト"],answer:0,exp:"南北戦争中のゲティスバーグでの演説の言葉です。"},
+{id:"W036",cat:"world",unit:"H-C1",type:"tf",q:"アメリカの南北戦争では、奴隷制度などをめぐって北部と南部が対立した。",answer:true,exp:"リンカン大統領の北部が勝利し、奴隷は解放されました。"},
+{id:"W037",cat:"world",unit:"H-C1",type:"choice",q:"フランス革命のあと皇帝となり、ヨーロッパの大部分を支配した人物は？",choices:["ナポレオン","ルイ16世","ヒトラー","レーニン"],answer:0,exp:"ナポレオンが定めた民法（ナポレオン法典）は、各国の法律に影響をあたえました。"},
+{id:"W038",cat:"world",unit:"H-C1",type:"choice",q:"19世紀、イギリスと清（中国）の間で、アヘンの密輸をめぐって起こった戦争は？",choices:["アヘン戦争","日清戦争","百年戦争","南北戦争"],answer:0,exp:"清は敗れ、南京条約で香港をイギリスにゆずりました。"},
+{id:"W039",cat:"world",unit:"H-C1",type:"choice",q:"1911年に中国で起こり、清がたおれて中華民国が成立するきっかけとなった革命は？",choices:["辛亥革命","ロシア革命","名誉革命","フランス革命"],answer:0,exp:"翌1912年に中華民国が成立し、清はほろびました。"},
+{id:"W040",cat:"world",unit:"H-C1",type:"choice",q:"三民主義を唱え、辛亥革命の中心となった人物は？",choices:["孫文","毛沢東","蒋介石","袁世凱"],answer:0,exp:"孫文は中華民国の臨時大総統となりました。"},
+{id:"W041",cat:"world",unit:"H-C1",type:"tf",q:"第一次世界大戦後、平和を守るための国際組織として国際連盟がつくられた。",answer:true,exp:"国際連盟は1920年に発足しました。日本の新渡戸稲造が事務局次長をつとめました。"},
+{id:"W042",cat:"world",unit:"H-C1",type:"choice",q:"第二次世界大戦のころ、ドイツでナチスを率いて独裁を行った人物は？",choices:["ヒトラー","ムッソリーニ","スターリン","チャーチル"],answer:0,exp:"ムッソリーニはイタリア、スターリンはソ連、チャーチルはイギリスの指導者です。"},
+{id:"W043",cat:"world",unit:"H-C1",type:"choice",q:"第二次世界大戦が始まった年は？",choices:["1939年","1914年","1929年","1945年"],answer:0,exp:"ドイツのポーランド侵攻から始まりました。1945年に終わりました。"},
+{id:"W044",cat:"world",unit:"H-C2",type:"tf",q:"第二次世界大戦後、ドイツは東西に分かれたが、1990年に統一された。",answer:true,exp:"1989年にベルリンの壁が崩壊し、翌1990年に東西ドイツが統一されました。"},
+{id:"W045",cat:"world",unit:"H-C2",type:"choice",q:"冷戦の象徴とされ、1989年に崩壊した壁は？",choices:["ベルリンの壁","万里の長城","嘆きの壁","ハドリアヌスの長城"],answer:0,exp:"ベルリンの壁は、東ドイツが西ベルリンを囲むようにつくった壁です。"},
+{id:"W046",cat:"world",unit:"H-C2",type:"choice",q:"1991年に解体し、ロシアなどの国々に分かれた国は？",choices:["ソビエト社会主義共和国連邦（ソ連）","アメリカ合衆国","中華人民共和国","インド"],answer:0,exp:"ソ連の解体によって、冷戦は完全に終わりました。"},
+{id:"W047",cat:"world",unit:"H-C1",type:"choice",q:"インドの独立運動を指導し、非暴力・不服従を唱えた人物は？",choices:["ガンディー","ネルー","マンデラ","キング牧師"],answer:0,exp:"インドは第二次世界大戦後の1947年にイギリスから独立しました。"},
+{id:"W048",cat:"world",unit:"H-C2",type:"choice",q:"1950年に朝鮮半島で始まった戦争は？",choices:["朝鮮戦争","ベトナム戦争","湾岸戦争","日清戦争"],answer:0,exp:"朝鮮戦争のとき、日本はアメリカ軍向けの物資の生産で好景気（特需景気）になりました。"},
+{id:"W049",cat:"world",unit:"H-C2",type:"tf",q:"ヨーロッパ連合（EU）の多くの国では、共通の通貨としてドルが使われている。",answer:false,exp:"EUの共通通貨はユーロです。ドルはアメリカなどの通貨です。"},
+{id:"W050",cat:"world",unit:"H-C2",type:"choice",q:"アメリカで黒人差別の撤廃を求める運動を指導し、「私には夢がある」の演説で知られる人物は？",choices:["キング牧師","リンカン","ガンディー","マンデラ"],answer:0,exp:"キング牧師は公民権運動の指導者です。マンデラは南アフリカでアパルトヘイトと戦いました。"},
+
+/* ---------- 日本史 ---------- */
+{id:"J001",cat:"japan",unit:"H-B3",type:"choice",q:"江戸幕府を開いた人物は？",choices:["徳川家康","豊臣秀吉","織田信長","源頼朝"],answer:0,exp:"徳川家康は1603年に征夷大将軍となり、江戸に幕府を開きました。"},
+{id:"J002",cat:"japan",unit:"H-B2",type:"choice",q:"鎌倉幕府を開いた人物は？",choices:["源頼朝","足利尊氏","平清盛","徳川家康"],answer:0,exp:"源頼朝は平氏をたおしたのち、鎌倉に武士の政権を開きました。"},
+{id:"J003",cat:"japan",unit:"H-B2",type:"tf",q:"室町幕府を開いたのは足利義満である。",answer:false,exp:"室町幕府を開いたのは足利尊氏です。足利義満は3代将軍で、金閣を建てたことで知られます。"},
+{id:"J004",cat:"japan",unit:"H-B1",type:"choice",q:"縄文時代の人々が、食べ終わった貝がらなどを捨てた場所のあとを何という？",choices:["貝塚","古墳","城下町","国分寺"],answer:0,exp:"貝塚からは土器や骨なども見つかり、当時のくらしを知る手がかりになります。"},
+{id:"J005",cat:"japan",unit:"H-B1",type:"choice",q:"3世紀ごろ、邪馬台国を治めていたとされる女王は？",choices:["卑弥呼","推古天皇","北条政子","紫式部"],answer:0,exp:"中国の歴史書『魏志』倭人伝に、卑弥呼が魏に使いを送ったことが記されています。"},
+{id:"J006",cat:"japan",unit:"H-B1",type:"choice",q:"大仙（大山）古墳に代表される、円形と四角形を組み合わせた形の古墳は？",choices:["前方後円墳","円墳","方墳","上円下方墳"],answer:0,exp:"前方後円墳は、鍵穴のような形をした古墳で、大きな力をもつ豪族や王の墓と考えられています。"},
+{id:"J007",cat:"japan",unit:"H-B1",type:"tf",q:"聖徳太子（厩戸王）は、役人の心がまえを示した十七条の憲法を定めたとされる。",answer:true,exp:"十七条の憲法は、天皇の命令に従うことなど、役人の心がまえを示したものです。"},
+{id:"J008",cat:"japan",unit:"H-B1",type:"choice",q:"645年、中大兄皇子と中臣鎌足らが蘇我氏をたおしたことから始まった政治の改革は？",choices:["大化の改新","建武の新政","明治維新","享保の改革"],answer:0,exp:"大化の改新では、土地と人民を国のものとする方針などが示されました。"},
+{id:"J009",cat:"japan",unit:"H-B1",type:"choice",q:"奈良時代、東大寺の大仏をつくらせた天皇は？",choices:["聖武天皇","桓武天皇","天武天皇","後醍醐天皇"],answer:0,exp:"聖武天皇は仏教の力で国を守ろうとし、国ごとに国分寺を、都に東大寺を建てました。"},
+{id:"J010",cat:"japan",unit:"H-B1",type:"choice",q:"平安時代に『源氏物語』を書いた人物は？",choices:["紫式部","清少納言","小野小町","卑弥呼"],answer:0,exp:"紫式部は『源氏物語』を書きました。清少納言は随筆『枕草子』の作者です。"},
+{id:"J011",cat:"japan",unit:"H-B2",type:"tf",q:"元寇（モンゴル軍の襲来）のとき、鎌倉幕府の執権は北条時宗だった。",answer:true,exp:"8代執権の北条時宗は、1274年と1281年の2度の襲来に対応しました。"},
+{id:"J012",cat:"japan",unit:"H-B3",type:"choice",q:"1543年、種子島に流れ着いたポルトガル人によって日本に伝えられたものは？",choices:["鉄砲","キリスト教","仏教","漢字"],answer:0,exp:"鉄砲はその後、堺などで大量につくられ、戦い方を大きく変えました。キリスト教は1549年に伝わりました。"},
+{id:"J013",cat:"japan",unit:"H-B3",type:"choice",q:"1549年に鹿児島に来て、日本にキリスト教を伝えた宣教師は？",choices:["フランシスコ＝ザビエル","ルター","ペリー","コロンブス"],answer:0,exp:"ザビエルはイエズス会の宣教師で、各地で布教しました。"},
+{id:"J014",cat:"japan",unit:"H-B3",type:"choice",q:"豊臣秀吉が行った、全国の田畑の広さや収穫量を調べた政策は？",choices:["太閤検地","刀狩","楽市・楽座","参勤交代"],answer:0,exp:"太閤検地で田畑の収穫量を石高で表し、年貢を確実に集められるようにしました。"},
+{id:"J015",cat:"japan",unit:"H-B3",type:"tf",q:"大名に江戸と領地を1年おきに行き来させる参勤交代を制度として定めたのは、豊臣秀吉である。",answer:false,exp:"参勤交代は江戸幕府の制度で、3代将軍徳川家光のときに武家諸法度で定められました。"},
+{id:"J016",cat:"japan",unit:"H-C1",type:"choice",q:"1853年に浦賀に来航し、日本に開国を求めたアメリカの人物は？",choices:["ペリー","ザビエル","ハリス","マッカーサー"],answer:0,exp:"ペリーの来航をきっかけに、翌1854年に日米和親条約が結ばれました。"},
+{id:"J017",cat:"japan",unit:"H-C1",type:"choice",q:"1867年、江戸幕府15代将軍の徳川慶喜が、政権を朝廷に返したできごとを何という？",choices:["大政奉還","廃藩置県","版籍奉還","地租改正"],answer:0,exp:"大政奉還によって、約260年続いた江戸幕府の政治が終わりました。"},
+{id:"J018",cat:"japan",unit:"H-C1",type:"choice",q:"1889年に発布された日本の憲法は？",choices:["大日本帝国憲法","日本国憲法","十七条の憲法","武家諸法度"],answer:0,exp:"大日本帝国憲法では、主権は天皇にあるとされました。"},
+{id:"J019",cat:"japan",unit:"H-C2",type:"tf",q:"日本国憲法は、1947年5月3日に施行された。",answer:true,exp:"1946年11月3日に公布され、1947年5月3日に施行されました。5月3日は憲法記念日です。"},
+{id:"J020",cat:"japan",unit:"H-C2",type:"choice",q:"1964年に、アジアで初めてのオリンピックが開かれた都市は？",choices:["東京","大阪","北京","ソウル"],answer:0,exp:"1964年の東京オリンピックに合わせて、東海道新幹線が開通しました。"},
+{id:"J021",cat:"japan",unit:"H-B1",type:"choice",q:"弥生時代、稲の穂をつみとるのに使われた石器は？",choices:["石包丁","打製石器","銅鐸","はにわ"],answer:0,exp:"弥生時代には米づくりが広まり、高床倉庫に米をたくわえました。"},
+{id:"J022",cat:"japan",unit:"H-B1",type:"choice",q:"古墳のまわりに並べられた、人・家・馬などの形をした焼き物は？",choices:["はにわ","土偶","銅鐸","仏像"],answer:0,exp:"土偶は縄文時代につくられた土の人形です。"},
+{id:"J023",cat:"japan",unit:"H-B1",type:"tf",q:"土偶は、弥生時代につくられた鉄製の道具である。",answer:false,exp:"土偶は縄文時代につくられた、土でできた人形です。"},
+{id:"J024",cat:"japan",unit:"H-B1",type:"choice",q:"聖徳太子（厩戸王）が建てたとされ、現存する世界最古の木造建築として知られる寺は？",choices:["法隆寺","東大寺","金閣","平等院"],answer:0,exp:"奈良県にある法隆寺は、世界遺産にも登録されています。"},
+{id:"J025",cat:"japan",unit:"H-B1",type:"choice",q:"奈良時代にまとめられた、現存する日本最古の和歌集は？",choices:["万葉集","古今和歌集","新古今和歌集","日本書紀"],answer:0,exp:"天皇から農民（防人）まで、さまざまな人の歌が収められています。"},
+{id:"J026",cat:"japan",unit:"H-B1",type:"choice",q:"平安時代、藤原氏が摂政や関白となって行った政治を何という？",choices:["摂関政治","院政","執権政治","武断政治"],answer:0,exp:"摂政・関白の頭文字をとって摂関政治といいます。"},
+{id:"J027",cat:"japan",unit:"H-B1",type:"choice",q:"「この世をば　わが世とぞ思ふ…」の歌をよみ、藤原氏の全盛期を築いた人物は？",choices:["藤原道長","藤原鎌足","平清盛","菅原道真"],answer:0,exp:"藤原道長と、その子の頼通のころが藤原氏の全盛期です。"},
+{id:"J028",cat:"japan",unit:"H-B1",type:"choice",q:"随筆『枕草子』を書いた人物は？",choices:["清少納言","紫式部","紀貫之","鴨長明"],answer:0,exp:"「春はあけぼの」で始まる随筆です。"},
+{id:"J029",cat:"japan",unit:"H-B2",type:"choice",q:"平安時代の末期、武士として初めて太政大臣になった人物は？",choices:["平清盛","源頼朝","源義経","藤原道長"],answer:0,exp:"平清盛は、宋（中国）との貿易にも力を入れました。"},
+{id:"J030",cat:"japan",unit:"H-B2",type:"tf",q:"1185年の壇ノ浦の戦いで、平氏は源氏にほろぼされた。",answer:true,exp:"源義経らの活躍で、平氏は壇ノ浦（山口県）でほろびました。"},
+{id:"J031",cat:"japan",unit:"H-B2",type:"choice",q:"鎌倉時代、将軍を補佐する「執権」の地位を代々独占した一族は？",choices:["北条氏","足利氏","藤原氏","徳川氏"],answer:0,exp:"源氏の将軍が3代で絶えたあと、北条氏が執権として政治の実権をにぎりました。"},
+{id:"J032",cat:"japan",unit:"H-B2",type:"choice",q:"1221年、後鳥羽上皇が幕府をたおそうとして兵をあげ、敗れた戦いは？",choices:["承久の乱","応仁の乱","壬申の乱","島原・天草一揆"],answer:0,exp:"このあと幕府は京都に六波羅探題を置き、朝廷を監視しました。"},
+{id:"J033",cat:"japan",unit:"H-B2",type:"choice",q:"室町幕府3代将軍の足利義満が、京都の北山に建てたものは？",choices:["金閣","銀閣","平等院鳳凰堂","中尊寺金色堂"],answer:0,exp:"金閣は、公家の文化と武家の文化が合わさった北山文化を代表する建物です。"},
+{id:"J034",cat:"japan",unit:"H-B2",type:"tf",q:"銀閣を建てたのは、室町幕府8代将軍の足利義政である。",answer:true,exp:"銀閣は東山文化を代表する建物で、書院造の部屋が見られます。"},
+{id:"J035",cat:"japan",unit:"H-B2",type:"choice",q:"1467年に京都で始まり、約11年間続いた戦乱は？",choices:["応仁の乱","承久の乱","保元の乱","島原・天草一揆"],answer:0,exp:"応仁の乱のあと、戦国時代へと移っていきました。"},
+{id:"J036",cat:"japan",unit:"H-B2",type:"choice",q:"戦国時代に見られた、身分の下の者が上の者を実力でたおす風潮を何という？",choices:["下剋上","打ちこわし","版籍奉還","文明開化"],answer:0,exp:"下剋上によって、各地に戦国大名が生まれました。"},
+{id:"J037",cat:"japan",unit:"H-B3",type:"choice",q:"1575年、織田信長と徳川家康が鉄砲を効果的に使い、武田氏を破った戦いは？",choices:["長篠の戦い","関ヶ原の戦い","桶狭間の戦い","壇ノ浦の戦い"],answer:0,exp:"大量の鉄砲を使った戦い方で、武田氏の騎馬隊を破ったとされます。"},
+{id:"J038",cat:"japan",unit:"H-B3",type:"choice",q:"1600年、徳川家康が石田三成らを破り、天下の実権をにぎった戦いは？",choices:["関ヶ原の戦い","長篠の戦い","大坂の陣","桶狭間の戦い"],answer:0,exp:"関ヶ原の戦いから3年後の1603年、家康は江戸幕府を開きました。"},
+{id:"J039",cat:"japan",unit:"H-B3",type:"tf",q:"江戸幕府が大名を統制するために定めた法律を、御成敗式目という。",answer:false,exp:"江戸幕府の法律は武家諸法度です。御成敗式目は鎌倉幕府が定めました。"},
+{id:"J040",cat:"japan",unit:"H-B3",type:"choice",q:"1637年、キリスト教徒への迫害や重い年貢に反対して、九州で起こった一揆は？",choices:["島原・天草一揆","正長の土一揆","山城国一揆","加賀の一向一揆"],answer:0,exp:"このあと幕府はポルトガル船の来航を禁止し、いわゆる鎖国の体制を固めました。"},
+{id:"J041",cat:"japan",unit:"H-B3",type:"choice",q:"江戸時代、浮世絵「富嶽三十六景」をえがいた人物は？",choices:["葛飾北斎","歌川広重","菱川師宣","喜多川歌麿"],answer:0,exp:"歌川広重は「東海道五十三次」で知られます。"},
+{id:"J042",cat:"japan",unit:"H-B3",type:"choice",q:"江戸時代、オランダ語の医学書を翻訳した『解体新書』を出版した人物の一人は？",choices:["杉田玄白","本居宣長","伊能忠敬","松尾芭蕉"],answer:0,exp:"杉田玄白は前野良沢らとともに翻訳し、蘭学が広まるきっかけとなりました。"},
+{id:"J043",cat:"japan",unit:"H-B3",type:"choice",q:"江戸時代に全国を歩いて測量し、正確な日本地図をつくった人物は？",choices:["伊能忠敬","杉田玄白","平賀源内","本居宣長"],answer:0,exp:"伊能忠敬は50歳をすぎてから測量を学び、全国を歩きました。"},
+{id:"J044",cat:"japan",unit:"H-B3",type:"tf",q:"『奥の細道』を書いた俳人は、松尾芭蕉である。",answer:true,exp:"東北・北陸を旅した紀行文で、山形の立石寺（山寺）でよんだ句も有名です。"},
+{id:"J045",cat:"japan",unit:"H-C1",type:"choice",q:"1871年、明治政府が藩を廃止して、府と県を置いた改革は？",choices:["廃藩置県","版籍奉還","地租改正","大政奉還"],answer:0,exp:"府知事・県令は中央から送られ、中央集権のしくみができました。"},
+{id:"J046",cat:"japan",unit:"H-C1",type:"choice",q:"明治政府が目指した、「国を豊かにし、軍隊を強くする」という方針を何という？",choices:["富国強兵","文明開化","尊王攘夷","公武合体"],answer:0,exp:"そのために徴兵令・地租改正・殖産興業などが進められました。"},
+{id:"J047",cat:"japan",unit:"H-C1",type:"choice",q:"『学問のすゝめ』を書き、慶應義塾を開いた人物は？",choices:["福沢諭吉","新渡戸稲造","野口英世","夏目漱石"],answer:0,exp:"福沢諭吉は一万円札の肖像にも使われてきました。"},
+{id:"J048",cat:"japan",unit:"H-C1",type:"tf",q:"1925年の普通選挙法では、満25歳以上のすべての男女に選挙権があたえられた。",answer:false,exp:"選挙権があたえられたのは満25歳以上の男子だけです。女性の選挙権は第二次世界大戦後の1945年に認められました。"},
+{id:"J049",cat:"japan",unit:"H-C2",type:"choice",q:"1950年代半ばから1970年代初めにかけて、日本経済が急速に成長した時期を何という？",choices:["高度経済成長","バブル経済","世界恐慌","大戦景気"],answer:0,exp:"1973年の石油危機で、高度経済成長は終わりました。"},
+{id:"J050",cat:"japan",unit:"H-C2",type:"choice",q:"1972年に、アメリカから日本に返還された地域は？",choices:["沖縄","小笠原諸島","奄美群島","北方領土"],answer:0,exp:"沖縄は返還されましたが、現在も多くのアメリカ軍基地が残っています。"},
+
+/* ---------- 地理 ---------- */
+{id:"G001",cat:"geo",unit:"G-B2",type:"choice",q:"タイの首都は？",choices:["バンコク","ハノイ","マニラ","クアラルンプール"],answer:0,exp:"ハノイはベトナム、マニラはフィリピン、クアラルンプールはマレーシアの首都です。"},
+{id:"G002",cat:"geo",unit:"G-A1",type:"choice",q:"世界で最も面積が大きい国は？",choices:["ロシア","カナダ","中国","アメリカ合衆国"],answer:0,exp:"ロシアの面積は約1700万km²で、日本の約45倍です。"},
+{id:"G003",cat:"geo",unit:"G-A1",type:"tf",q:"世界で最も面積が大きい海洋は大西洋である。",answer:false,exp:"最も大きい海洋は太平洋です。三大洋は大きい順に、太平洋・大西洋・インド洋です。"},
+{id:"G004",cat:"geo",unit:"G-A1",type:"choice",q:"六大陸のうち、最も面積が大きい大陸は？",choices:["ユーラシア大陸","アフリカ大陸","北アメリカ大陸","南極大陸"],answer:0,exp:"ユーラシア大陸には、アジアとヨーロッパがふくまれます。"},
+{id:"G005",cat:"geo",unit:"G-B2",type:"choice",q:"アフリカ大陸の北東部を流れ、地中海に注ぐ大河は？",choices:["ナイル川","アマゾン川","長江","ミシシッピ川"],answer:0,exp:"ナイル川の流域では古代エジプト文明が栄えました。アマゾン川は南アメリカを流れます。"},
+{id:"G006",cat:"geo",unit:"G-A1",type:"choice",q:"日本の標準時の基準となる東経135度の経線が通る「時のまち」として知られる、兵庫県の市は？",choices:["明石市","姫路市","尼崎市","西宮市"],answer:0,exp:"兵庫県明石市を通る東経135度の経線が、日本の標準時の基準です。"},
+{id:"G007",cat:"geo",unit:"G-A1",type:"tf",q:"日本で最も面積が大きい都道府県は北海道である。",answer:true,exp:"北海道の面積は日本全体の約2割をしめます。最も面積が小さいのは香川県です。"},
+{id:"G008",cat:"geo",unit:"G-C2",type:"choice",q:"日本で最も長い川は？",choices:["信濃川","利根川","石狩川","北上川"],answer:0,exp:"信濃川は長野県・新潟県を流れ、日本海に注ぎます。流域面積が最も大きいのは利根川です。"},
+{id:"G009",cat:"geo",unit:"G-C2",type:"choice",q:"日本で最も高い山は？",choices:["富士山","北岳","槍ヶ岳","阿蘇山"],answer:0,exp:"富士山の高さは3776mです。2番目に高いのは南アルプスの北岳です。"},
+{id:"G010",cat:"geo",unit:"G-B1",type:"choice",q:"赤道の近くに多く見られる、一年中暑くて雨が多い気候帯は？",choices:["熱帯","寒帯","冷帯（亜寒帯）","乾燥帯"],answer:0,exp:"熱帯では、熱帯雨林（ジャングル）が広がる地域もあります。"},
+{id:"G011",cat:"geo",unit:"G-B2",type:"tf",q:"オーストラリアの首都はシドニーである。",answer:false,exp:"オーストラリアの首都はキャンベラです。シドニーは最大の都市です。"},
+{id:"G012",cat:"geo",unit:"G-A1",type:"choice",q:"経度0度の経線を何という？",choices:["本初子午線","赤道","日付変更線","回帰線"],answer:0,exp:"本初子午線は、イギリスのロンドンにある旧グリニッジ天文台を通ります。赤道は緯度0度の線です。"},
+{id:"G013",cat:"geo",unit:"G-B2",type:"choice",q:"ブラジルで主に話されている言語は？",choices:["ポルトガル語","スペイン語","英語","フランス語"],answer:0,exp:"ブラジルはかつてポルトガルの植民地だったため、ポルトガル語が使われています。"},
+{id:"G014",cat:"geo",unit:"G-A1",type:"tf",q:"赤道はアフリカ大陸を通っている。",answer:true,exp:"赤道はアフリカ大陸の中央部（ケニアやコンゴ民主共和国など）を通っています。"},
+{id:"G015",cat:"geo",unit:"G-A1",type:"choice",q:"日本の都道府県の数は？",choices:["47","43","48","50"],answer:0,exp:"1都（東京都）・1道（北海道）・2府（大阪府・京都府）・43県で、合わせて47です。"},
+{id:"G016",cat:"geo",unit:"G-B2",type:"choice",q:"エジプトの首都は？",choices:["カイロ","ナイロビ","アレクサンドリア","ケープタウン"],answer:0,exp:"カイロはナイル川の下流にある大都市です。ナイロビはケニアの首都です。"},
+{id:"G017",cat:"geo",unit:"G-B2",type:"choice",q:"中国（中華人民共和国）の首都は？",choices:["北京","上海","香港","南京"],answer:0,exp:"上海は中国最大級の経済都市ですが、首都は北京です。"},
+{id:"G018",cat:"geo",unit:"G-A1",type:"tf",q:"日本は、ユーラシア大陸の東にある島国である。",answer:true,exp:"日本は北海道・本州・四国・九州と、たくさんの島々からなる島国です。"},
+{id:"G019",cat:"geo",unit:"G-B2",type:"choice",q:"アメリカ合衆国の首都は？",choices:["ワシントンD.C.","ニューヨーク","ロサンゼルス","シカゴ"],answer:0,exp:"ニューヨークは最大の都市ですが、首都はワシントンD.C.です。"},
+{id:"G020",cat:"geo",unit:"G-C2",type:"choice",q:"日本の国土のうち、山地（山がちな土地）がしめる割合はおよそどれくらい？",choices:["約4分の3","約2分の1","約4分の1","約10分の1"],answer:0,exp:"日本は山地が多く、平野が少ないため、人口は平野部に集中しています。"},
+{id:"G021",cat:"geo",unit:"G-B2",type:"choice",q:"韓国（大韓民国）の首都は？",choices:["ソウル","プサン","ピョンヤン","ペキン"],answer:0,exp:"ピョンヤンは北朝鮮（朝鮮民主主義人民共和国）の首都です。"},
+{id:"G022",cat:"geo",unit:"G-B2",type:"choice",q:"イギリスの首都は？",choices:["ロンドン","パリ","ベルリン","ローマ"],answer:0,exp:"パリはフランス、ベルリンはドイツ、ローマはイタリアの首都です。"},
+{id:"G023",cat:"geo",unit:"G-B2",type:"choice",q:"フランスの首都は？",choices:["パリ","ロンドン","マドリード","ウィーン"],answer:0,exp:"マドリードはスペイン、ウィーンはオーストリアの首都です。"},
+{id:"G024",cat:"geo",unit:"G-B2",type:"tf",q:"カナダの首都はトロントである。",answer:false,exp:"カナダの首都はオタワです。トロントはカナダ最大の都市です。"},
+{id:"G025",cat:"geo",unit:"G-B2",type:"choice",q:"インドで、最も多くの人が信仰している宗教は？",choices:["ヒンドゥー教","仏教","キリスト教","ユダヤ教"],answer:0,exp:"仏教はインドで生まれましたが、現在のインドではヒンドゥー教を信仰する人が最も多いです。"},
+{id:"G026",cat:"geo",unit:"G-B2",type:"choice",q:"サウジアラビアなど、ペルシア湾岸の国々で多く産出される資源は？",choices:["石油（原油）","石炭","鉄鉱石","金"],answer:0,exp:"日本は原油の多くを西アジアの国々から輸入しています。"},
+{id:"G027",cat:"geo",unit:"G-B2",type:"choice",q:"オーストラリアの先住民を何という？",choices:["アボリジニ","マオリ","イヌイット","サーミ"],answer:0,exp:"マオリはニュージーランド、イヌイットはカナダ北部などの先住民です。"},
+{id:"G028",cat:"geo",unit:"G-B2",type:"tf",q:"ニュージーランドの先住民はマオリである。",answer:true,exp:"ラグビーのニュージーランド代表が試合前に行う「ハカ」は、マオリの踊りです。"},
+{id:"G029",cat:"geo",unit:"G-B2",type:"choice",q:"南アメリカ大陸を流れ、流域面積が世界最大の川は？",choices:["アマゾン川","ナイル川","ミシシッピ川","長江"],answer:0,exp:"アマゾン川の流域には、広大な熱帯雨林が広がっています。"},
+{id:"G030",cat:"geo",unit:"G-B1",type:"choice",q:"地中海の沿岸に多い、夏は乾燥し、冬に雨が多い気候は？",choices:["地中海性気候","西岸海洋性気候","砂漠気候","ツンドラ気候"],answer:0,exp:"夏の乾燥に強いオリーブやぶどうなどの栽培がさかんです。"},
+{id:"G031",cat:"geo",unit:"G-B2",type:"choice",q:"世界で最も高い山・エベレスト（チョモランマ）がある山脈は？",choices:["ヒマラヤ山脈","アルプス山脈","ロッキー山脈","アンデス山脈"],answer:0,exp:"エベレストの高さは約8800mです。"},
+{id:"G032",cat:"geo",unit:"G-B2",type:"choice",q:"アフリカ大陸の北部に広がる、世界最大級の砂漠は？",choices:["サハラ砂漠","ゴビ砂漠","アタカマ砂漠","タクラマカン砂漠"],answer:0,exp:"サハラ砂漠の南のふちのサヘルとよばれる地域では、砂漠化が問題になっています。"},
+{id:"G033",cat:"geo",unit:"G-A1",type:"tf",q:"日付変更線は、おおむね経度180度の経線に沿って引かれている。",answer:true,exp:"日付変更線を西から東へこえるときは、日付を1日おくらせます。"},
+{id:"G034",cat:"geo",unit:"G-A1",type:"choice",q:"日本の最北端の島は？",choices:["択捉島","沖ノ鳥島","南鳥島","与那国島"],answer:0,exp:"択捉島は北方領土の一つです。日本固有の領土ですが、現在はロシアが占拠しています。"},
+{id:"G035",cat:"geo",unit:"G-A1",type:"choice",q:"日本の最南端の島で、水没を防ぐための護岸工事が行われた島は？",choices:["沖ノ鳥島","南鳥島","与那国島","択捉島"],answer:0,exp:"沖ノ鳥島がなくなると、日本の排他的経済水域が大きく減ってしまいます。"},
+{id:"G036",cat:"geo",unit:"G-A1",type:"tf",q:"日本の最東端の島は与那国島である。",answer:false,exp:"最東端は南鳥島です。与那国島は日本の最西端の島です。"},
+{id:"G037",cat:"geo",unit:"G-A1",type:"choice",q:"海岸線から200海里（約370km）までの、水産資源や鉱産資源を沿岸国が利用できる水域は？",choices:["排他的経済水域","領海","公海","領空"],answer:0,exp:"領海は海岸線から12海里までの海で、その国の主権がおよびます。"},
+{id:"G038",cat:"geo",unit:"G-A1",type:"choice",q:"宮城県の県庁所在地は？",choices:["仙台市","盛岡市","秋田市","福島市"],answer:0,exp:"盛岡市は岩手県、秋田市は秋田県、福島市は福島県の県庁所在地です。"},
+{id:"G039",cat:"geo",unit:"G-A1",type:"choice",q:"愛知県の県庁所在地は？",choices:["名古屋市","豊田市","岐阜市","津市"],answer:0,exp:"岐阜市は岐阜県、津市は三重県の県庁所在地です。"},
+{id:"G040",cat:"geo",unit:"G-A1",type:"tf",q:"山形県の県庁所在地は酒田市である。",answer:false,exp:"山形県の県庁所在地は山形市です。"},
+{id:"G041",cat:"geo",unit:"G-C2",type:"choice",q:"日本で最も大きい湖は？",choices:["琵琶湖","霞ヶ浦","猪苗代湖","十和田湖"],answer:0,exp:"琵琶湖は滋賀県にあり、近畿地方の水がめとよばれます。"},
+{id:"G042",cat:"geo",unit:"G-C2",type:"choice",q:"日本で最も広い平野は？",choices:["関東平野","石狩平野","濃尾平野","庄内平野"],answer:0,exp:"関東平野には、東京を中心に多くの人がくらしています。"},
+{id:"G043",cat:"geo",unit:"G-C2",type:"choice",q:"日本列島の太平洋側を、南西から北東へ流れる暖流は？",choices:["黒潮（日本海流）","親潮（千島海流）","対馬海流","リマン海流"],answer:0,exp:"親潮は北から流れてくる寒流です。黒潮と親潮がぶつかる潮目はよい漁場になります。"},
+{id:"G044",cat:"geo",unit:"G-C3",type:"choice",q:"東北地方の太平洋側で夏に吹き、冷害の原因となる冷たく湿った北東の風は？",choices:["やませ","からっ風","台風","偏西風"],answer:0,exp:"やませが続くと気温が上がらず、稲などが育ちにくくなります。"},
+{id:"G045",cat:"geo",unit:"G-C2",type:"tf",q:"日本の太平洋側の地域は、冬は乾燥して晴れの日が多い。",answer:true,exp:"冬の季節風が山地をこえて、乾いた風になって吹き下ろすためです。"},
+{id:"G046",cat:"geo",unit:"G-C1",type:"choice",q:"2万5千分の1の地形図で、地図上の1cmは実際には何m？",choices:["250m","25m","2500m","2.5m"],answer:0,exp:"1cm×25000＝25000cm＝250mです。"},
+{id:"G047",cat:"geo",unit:"G-C1",type:"choice",q:"地図記号「卍」が表すものは？",choices:["寺院","神社","城あと","郵便局"],answer:0,exp:"神社は鳥居の形の記号で表します。"},
+{id:"G048",cat:"geo",unit:"G-C1",type:"choice",q:"「〒」を丸で囲んだ地図記号が表すものは？",choices:["郵便局","銀行","病院","消防署"],answer:0,exp:"〒は郵便のマークで、手紙の郵便番号の前にも書かれます。"},
+{id:"G049",cat:"geo",unit:"G-C2",type:"choice",q:"大都市の中心部で、周りの地域より気温が高くなる現象を何という？",choices:["ヒートアイランド現象","エルニーニョ現象","ドーナツ化現象","フェーン現象"],answer:0,exp:"アスファルトや建物、エアコンの排熱などが原因と考えられています。"},
+{id:"G050",cat:"geo",unit:"G-C2",type:"choice",q:"地震のあと、海から陸地へ押し寄せる大きな波を何という？",choices:["津波","高潮","土石流","液状化"],answer:0,exp:"大きな地震のあとは、すぐに高い場所へ避難することが大切です。"},
+{id:"G051",cat:"geo",unit:"G-B1",type:"choice",q:"雨が少なく森林が少ない乾燥帯の地域で、住居の材料としてよく使われるものは？",choices:["日干しれんが","竹","雪のブロック","太い木材"],answer:0,exp:"土をこねて形をつくり、太陽の熱でかわかしたれんがです。"},
+{id:"G052",cat:"geo",unit:"G-B1",type:"choice",q:"砂漠の中で水がわき出し、農業などができる場所を何という？",choices:["オアシス","サバナ","タイガ","ツンドラ"],answer:0,exp:"オアシスでは、なつめやしや小麦などが栽培されています。"},
+{id:"G053",cat:"geo",unit:"G-B1",type:"choice",q:"カナダ北部などの寒い地域でくらし、狩りのときなどに雪のブロックで住居（イグルー）をつくってきた先住民は？",choices:["イヌイット","アボリジニ","マオリ","マサイ"],answer:0,exp:"イヌイットは、アザラシやカリブーなどの狩りをしてくらしてきました。"},
+{id:"G054",cat:"geo",unit:"G-B1",type:"tf",q:"熱帯の地域には、タイガとよばれる針葉樹の森が広がっている。",answer:false,exp:"タイガが広がるのは冷帯（亜寒帯）です。熱帯には熱帯雨林が広がります。"},
+{id:"G055",cat:"geo",unit:"G-B1",type:"choice",q:"南アメリカのアンデス山脈の高地で、毛をとったり荷物を運んだりするために飼われている動物は？",choices:["リャマやアルパカ","ラクダ","トナカイ","ゾウ"],answer:0,exp:"標高の高いアンデスの高地では、寒さに強いリャマやアルパカが飼われています。"},
+{id:"G056",cat:"geo",unit:"G-B1",type:"choice",q:"世界の三大宗教に、あてはまらないものは？",choices:["ヒンドゥー教","仏教","キリスト教","イスラム教"],answer:0,exp:"三大宗教は、仏教・キリスト教・イスラム教です。ヒンドゥー教は主にインドで信仰されています。"},
+{id:"G057",cat:"geo",unit:"G-B1",type:"choice",q:"イスラム教の信者が、食べることを禁じられている肉は？",choices:["豚肉","牛肉","鶏肉","羊肉"],answer:0,exp:"イスラム教の教えで許された食べ物を「ハラール」といいます。"},
+{id:"G058",cat:"geo",unit:"G-B1",type:"tf",q:"ヒンドゥー教では牛が神聖な動物とされ、多くの信者は牛肉を食べない。",answer:true,exp:"インドでは、町の中を牛が歩いている光景も見られます。"},
+{id:"G059",cat:"geo",unit:"G-B1",type:"choice",q:"寒帯のうち、短い夏にだけ地面の氷がとけて、こけ類などが生える気候は？",choices:["ツンドラ気候","サバナ気候","ステップ気候","地中海性気候"],answer:0,exp:"ツンドラ気候の地域では、樹木はほとんど育ちません。"},
+{id:"G060",cat:"geo",unit:"G-C1",type:"choice",q:"鳥居の形をした地図記号が表すものは？",choices:["神社","寺院","墓地","城あと"],answer:0,exp:"寺院は「卍」の記号で表します。"},
+{id:"G061",cat:"geo",unit:"G-C1",type:"choice",q:"地形図で、高さ（標高）が同じ地点を結んだ線を何という？",choices:["等高線","経線","緯線","境界線"],answer:0,exp:"等高線を見ると、山の高さや土地のかたむきがわかります。"},
+{id:"G062",cat:"geo",unit:"G-C1",type:"tf",q:"地形図で、等高線の間隔が広いところは、傾斜が急である。",answer:false,exp:"等高線の間隔が広いところは傾斜がゆるやかで、せまいところは急です。"},
+{id:"G063",cat:"geo",unit:"G-C1",type:"choice",q:"地形図では、とくに方位の記号がない場合、地図の上はどの方位を表す？",choices:["北","南","東","西"],answer:0,exp:"方位記号がなければ、上が北です。"},
+{id:"G064",cat:"geo",unit:"G-C1",type:"choice",q:"「文」の地図記号が表すものは？",choices:["小・中学校","寺院","病院","図書館"],answer:0,exp:"高等学校は「文」を丸で囲んだ記号で表します。"},
+{id:"G065",cat:"geo",unit:"G-C1",type:"choice",q:"5万分の1の地形図で、地図上の2cmは実際には何km？",choices:["1km","2km","10km","100km"],answer:0,exp:"2cm×50000＝100000cm＝1000m＝1kmです。"},
+{id:"G066",cat:"geo",unit:"G-C1",type:"choice",q:"地域調査で、実際に現地を歩いて観察したり、人に話を聞いたりして調べることを何という？",choices:["フィールドワーク（野外調査）","文献調査","インターネット検索","統計の分析"],answer:0,exp:"調べる前に、何を確かめたいのか（調査テーマ）を決めておくことが大切です。"},
+{id:"G067",cat:"geo",unit:"G-C2",type:"choice",q:"自然災害が起きたときの被害の予想や、避難場所などを示した地図を何という？",choices:["ハザードマップ","白地図","観光マップ","天気図"],answer:0,exp:"多くの市町村が作成しています。自分の住む地域のハザードマップを確認しておきましょう。"},
+{id:"G068",cat:"geo",unit:"G-C3",type:"choice",q:"九州南部に広がる、火山の噴出物が積もってできた台地を何という？",choices:["シラス台地","カルスト台地","扇状地","三角州"],answer:0,exp:"水を通しやすく稲作に向かないため、畑作や畜産がさかんです。"},
+{id:"G069",cat:"geo",unit:"G-C3",type:"choice",q:"北海道などに古くからくらしてきた先住民族を何という？",choices:["アイヌの人々","琉球の人々","イヌイット","マオリ"],answer:0,exp:"北海道の地名には、アイヌ語がもとになったものが多くあります。"},
+{id:"G070",cat:"geo",unit:"G-C3",type:"tf",q:"沖縄県では、台風に備えて家のまわりを石垣で囲んだ伝統的な住居が見られる。",answer:true,exp:"屋根のかわらをしっくいで固めるなど、強い風に備えた工夫が見られます。"},
+{id:"G071",cat:"geo",unit:"G-C3",type:"choice",q:"愛知県を中心とする中京工業地帯で、とくに生産がさかんな工業製品は？",choices:["自動車","半導体","船","紙"],answer:0,exp:"愛知県豊田市などに、大きな自動車工場が集まっています。"},
+{id:"G072",cat:"geo",unit:"G-C3",type:"choice",q:"山梨県の甲府盆地で、扇状地を利用して栽培がさかんな作物は？",choices:["ぶどうやもも","さとうきび","茶","てんさい"],answer:0,exp:"水はけのよい扇状地は、果樹の栽培に向いています。"},
+{id:"G073",cat:"geo",unit:"G-C3",type:"choice",q:"静岡県の牧ノ原などの台地で、栽培がさかんな作物は？",choices:["茶","さとうきび","てんさい","りんご"],answer:0,exp:"静岡県は茶の産地として知られています。"},
+{id:"G074",cat:"geo",unit:"G-C3",type:"choice",q:"北海道で栽培がさかんな、砂糖の原料になる作物は？",choices:["てんさい","さとうきび","茶","いぐさ"],answer:0,exp:"さとうきびも砂糖の原料ですが、暖かい沖縄県や鹿児島県の島々で栽培されています。"},
+{id:"G075",cat:"geo",unit:"G-C3",type:"tf",q:"瀬戸内地方は、一年を通して雨が多い地域である。",answer:false,exp:"瀬戸内地方は、夏と冬の季節風が山地にさえぎられるため、一年を通して雨が少ない地域です。ため池がつくられてきました。"},
+{id:"G076",cat:"geo",unit:"G-C3",type:"choice",q:"近畿地方にあり、794年から長く都が置かれ、古い寺社が多く残る都市は？",choices:["京都市","大阪市","奈良市","神戸市"],answer:0,exp:"京都では、古い町なみを守るために建物の高さやデザインにきまりを設けています。"},
+{id:"G077",cat:"geo",unit:"G-C3",type:"tf",q:"東京の都心部では、夜間の人口より昼間の人口のほうが多い。",answer:true,exp:"周りの県などから、多くの人が都心へ通勤・通学してくるためです。"},
+
+/* ---------- 公民 ---------- */
+{id:"C001",cat:"civics",unit:"C-C2",type:"choice",q:"日本の国会は、衆議院と何院から成り立っている？",choices:["参議院","貴族院","元老院","枢密院"],answer:0,exp:"国会は衆議院と参議院の二院制です。貴族院は大日本帝国憲法のもとでの議院でした。"},
+{id:"C002",cat:"civics",unit:"C-C1",type:"choice",q:"日本国憲法の三つの基本原則は、国民主権・平和主義と、もう一つは何？",choices:["基本的人権の尊重","三権分立","地方自治","議院内閣制"],answer:0,exp:"国民主権・基本的人権の尊重・平和主義が、日本国憲法の三つの基本原則です。"},
+{id:"C003",cat:"civics",unit:"C-C2",type:"tf",q:"日本では、20歳にならないと選挙で投票できない。",answer:false,exp:"2016年から、選挙権は18歳以上に引き下げられました。"},
+{id:"C004",cat:"civics",unit:"C-C2",type:"choice",q:"国の権力を立法・行政・司法の三つに分けるしくみを何という？",choices:["三権分立","議院内閣制","地方自治","二院制"],answer:0,exp:"権力を分けておたがいに監視させ、権力が集中して乱用されるのを防ぎます。"},
+{id:"C005",cat:"civics",unit:"C-C2",type:"choice",q:"法律をつくる権限（立法権）をもつ機関は？",choices:["国会","内閣","裁判所","都道府県"],answer:0,exp:"日本国憲法では、国会は「国の唯一の立法機関」とされています。"},
+{id:"C006",cat:"civics",unit:"C-C2",type:"tf",q:"内閣総理大臣は、国会議員の中から国会が指名する。",answer:true,exp:"国会が指名し、天皇が任命します。これは日本国憲法に定められています。"},
+{id:"C007",cat:"civics",unit:"C-C2",type:"choice",q:"裁判所がもつ権力は？",choices:["司法権","立法権","行政権","選挙権"],answer:0,exp:"司法権は、争いごとや犯罪について法にもとづいて判断する権力です。"},
+{id:"C008",cat:"civics",unit:"C-C2",type:"tf",q:"最高裁判所の裁判官は、ふさわしいかどうかを国民審査で判断される。",answer:true,exp:"国民審査は衆議院議員総選挙のときに行われます。"},
+{id:"C009",cat:"civics",unit:"C-C1",type:"choice",q:"日本国憲法で、天皇は日本国と日本国民統合の何とされている？",choices:["象徴","主権者","首相","代表者"],answer:0,exp:"日本国憲法第1条で、天皇は「日本国の象徴であり日本国民統合の象徴」とされています。"},
+{id:"C010",cat:"civics",unit:"C-C1",type:"choice",q:"国の政治のあり方を最終的に決める力が国民にある、という原則を何という？",choices:["国民主権","平和主義","三権分立","議院内閣制"],answer:0,exp:"大日本帝国憲法では主権は天皇にありましたが、日本国憲法では国民主権となりました。"},
+{id:"C011",cat:"civics",unit:"C-C1",type:"tf",q:"日本国憲法第9条は、戦争の放棄について定めている。",answer:true,exp:"第9条では、戦争の放棄、戦力をもたないこと、交戦権を認めないことが定められています。"},
+{id:"C012",cat:"civics",unit:"C-C2",type:"choice",q:"都道府県や市町村が、住民の意思にもとづいて地域の政治を行うことを何という？",choices:["地方自治","三権分立","国民審査","議院内閣制"],answer:0,exp:"地方自治は「民主主義の学校」とよばれることがあります。"},
+{id:"C013",cat:"civics",unit:"C-B1",type:"choice",q:"物やサービスの値段（物価）が全体的に上がり続ける現象を何という？",choices:["インフレーション","デフレーション","リサイクル","円高"],answer:0,exp:"インフレーションでは、同じお金で買える量が減ります。物価が下がり続けるのはデフレーションです。"},
+{id:"C014",cat:"civics",unit:"C-B1",type:"tf",q:"日本の中央銀行は日本銀行である。",answer:true,exp:"日本銀行は紙幣（日本銀行券）を発行し、「銀行の銀行」「政府の銀行」の役割をもちます。"},
+{id:"C015",cat:"civics",unit:"C-B2",type:"choice",q:"国や地方公共団体が、税金などを使って行う経済活動を何という？",choices:["財政","金融","貿易","家計"],answer:0,exp:"財政によって、道路・学校などの整備や社会保障などが行われます。"},
+{id:"C016",cat:"civics",unit:"C-B2",type:"choice",q:"所得（収入）が多い人ほど、税金の割合（税率）が高くなるしくみを何という？",choices:["累進課税","消費税","関税","間接税"],answer:0,exp:"所得税などで採用されています。所得の差を小さくするはたらきがあります。"},
+{id:"C017",cat:"civics",unit:"C-B2",type:"tf",q:"消費税は直接税である。",answer:false,exp:"消費税は、税金を納める人（店など）と負担する人（買う人）がちがう間接税です。"},
+{id:"C018",cat:"civics",unit:"C-D1",type:"choice",q:"国際連合（国連）の本部がある都市は？",choices:["ニューヨーク","ジュネーブ","パリ","ワシントンD.C."],answer:0,exp:"国連本部はアメリカのニューヨークにあります。"},
+{id:"C019",cat:"civics",unit:"C-B1",type:"choice",q:"労働者が団結して、賃金などの労働条件の改善を求めるためにつくる団体は？",choices:["労働組合","株式会社","政党","生活協同組合"],answer:0,exp:"日本国憲法では、労働者が団結する権利（団結権）が保障されています。"},
+{id:"C020",cat:"civics",unit:"C-C2",type:"tf",q:"国会は「国の唯一の立法機関」とされている。",answer:true,exp:"日本国憲法第41条で、国会は「国権の最高機関であつて、国の唯一の立法機関」と定められています。"},
+{id:"C021",cat:"civics",unit:"C-C2",type:"choice",q:"毎年1回、1月に召集される国会を何という？",choices:["常会（通常国会）","臨時会（臨時国会）","特別会（特別国会）","参議院の緊急集会"],answer:0,exp:"常会では、主に次の年度の予算が話し合われます。会期は150日間です。"},
+{id:"C022",cat:"civics",unit:"C-C2",type:"choice",q:"衆議院議員の任期は何年？",choices:["4年","6年","3年","5年"],answer:0,exp:"衆議院は任期4年で、任期の途中で解散されることがあります。"},
+{id:"C023",cat:"civics",unit:"C-C2",type:"tf",q:"参議院議員の任期は6年で、3年ごとに半数が改選される。",answer:true,exp:"参議院には解散がありません。"},
+{id:"C024",cat:"civics",unit:"C-C2",type:"tf",q:"参議院は、内閣によって解散されることがある。",answer:false,exp:"解散があるのは衆議院だけです。"},
+{id:"C025",cat:"civics",unit:"C-C2",type:"choice",q:"国の予算をつくり、国会に提出するのは？",choices:["内閣","国会","裁判所","日本銀行"],answer:0,exp:"予算は内閣がつくり、国会が審議して議決します。"},
+{id:"C026",cat:"civics",unit:"C-C2",type:"choice",q:"法律などが憲法に違反していないかを審査する、裁判所の権限を何という？",choices:["違憲審査権","国政調査権","弾劾裁判","国民審査"],answer:0,exp:"すべての裁判所がもつ権限で、最終的な判断は最高裁判所が行います。"},
+{id:"C027",cat:"civics",unit:"C-C2",type:"choice",q:"判決に不服があるとき上級の裁判所に訴えることができ、原則3回まで裁判を受けられるしくみは？",choices:["三審制","三権分立","二院制","裁判員制度"],answer:0,exp:"裁判をていねいに行い、まちがった判決を防ぐためのしくみです。"},
+{id:"C028",cat:"civics",unit:"C-C2",type:"choice",q:"都道府県知事に立候補できる年齢（被選挙権）は？",choices:["満30歳以上","満25歳以上","満18歳以上","満20歳以上"],answer:0,exp:"参議院議員も満30歳以上、衆議院議員と市町村長は満25歳以上です。"},
+{id:"C029",cat:"civics",unit:"C-C2",type:"tf",q:"市町村長に立候補できるのは、満25歳以上である。",answer:true,exp:"都道府県知事は満30歳以上です。"},
+{id:"C030",cat:"civics",unit:"C-C1",type:"choice",q:"日本国憲法で定められた国民の三大義務に、あてはまらないものは？",choices:["選挙で投票する義務","子どもに普通教育を受けさせる義務","勤労の義務","納税の義務"],answer:0,exp:"選挙で投票することは権利（参政権）で、義務ではありません。"},
+{id:"C031",cat:"civics",unit:"C-C1",type:"choice",q:"自由権のうち、「精神の自由」にあたるものは？",choices:["表現の自由","居住・移転の自由","職業選択の自由","奴隷的拘束からの自由"],answer:0,exp:"居住・移転の自由と職業選択の自由は「経済活動の自由」、奴隷的拘束からの自由は「身体の自由」です。"},
+{id:"C032",cat:"civics",unit:"C-C1",type:"choice",q:"日本国憲法第14条で定められている、すべての国民が差別されない権利を何という？",choices:["平等権","生存権","参政権","請求権"],answer:0,exp:"人種・信条・性別・社会的身分などによって差別されないと定めています。"},
+{id:"C033",cat:"civics",unit:"C-C1",type:"tf",q:"日本国憲法では、天皇は政治についての権限をもち、内閣を指揮する。",answer:false,exp:"天皇は政治についての権限をもたず、内閣の助言と承認によって国事行為だけを行います。"},
+{id:"C034",cat:"civics",unit:"C-C1",type:"choice",q:"天皇が内閣の助言と承認によって行う、形式的・儀礼的な行為を何という？",choices:["国事行為","行政権","国政調査","統帥権"],answer:0,exp:"内閣総理大臣の任命や、法律の公布などが国事行為にあたります。"},
+{id:"C035",cat:"civics",unit:"C-B1",type:"choice",q:"訪問販売などで商品を買う契約をしたとき、一定期間内なら無条件で契約を取り消せる制度は？",choices:["クーリング・オフ","リコール","インフォームド・コンセント","セーフティネット"],answer:0,exp:"訪問販売や電話勧誘販売では、原則として8日以内ならクーリング・オフができます。"},
+{id:"C036",cat:"civics",unit:"C-B1",type:"tf",q:"2022年4月から、日本の成年年齢は18歳になった。",answer:true,exp:"18歳になると、親の同意がなくても一人で契約を結べるようになります。そのぶん責任も大きくなります。"},
+{id:"C037",cat:"civics",unit:"C-B1",type:"choice",q:"労働時間や休日など、労働条件の最低基準を定めた法律は？",choices:["労働基準法","労働組合法","独占禁止法","製造物責任法"],answer:0,exp:"労働基準法・労働組合法・労働関係調整法をあわせて労働三法といいます。"},
+{id:"C038",cat:"civics",unit:"C-B1",type:"choice",q:"企業が利益を追求するだけでなく、環境保護や地域への貢献などにも責任をもつべきだという考え方を何という？",choices:["企業の社会的責任（CSR）","独占","株主総会","配当"],answer:0,exp:"CSRは英語の Corporate Social Responsibility の略です。"},
+{id:"C039",cat:"civics",unit:"C-B1",type:"choice",q:"企業どうしの公正な競争をうながし、独占を防ぐための法律は？",choices:["独占禁止法","労働基準法","製造物責任法","消費者契約法"],answer:0,exp:"独占が進むと、価格が不当に高くなるおそれがあります。"},
+{id:"C040",cat:"civics",unit:"C-B1",type:"tf",q:"独占禁止法を運用する機関は、日本銀行である。",answer:false,exp:"独占禁止法を運用するのは公正取引委員会です。"},
+{id:"C041",cat:"civics",unit:"C-B2",type:"choice",q:"日本の社会保障制度の4つの柱に、あてはまらないものは？",choices:["消費税","社会保険","公的扶助","公衆衛生"],answer:0,exp:"4つの柱は、社会保険・公的扶助・社会福祉・公衆衛生です。"},
+{id:"C042",cat:"civics",unit:"C-B2",type:"choice",q:"生活に困っている人に、生活費などを支給する制度は？",choices:["生活保護","年金保険","雇用保険","介護保険"],answer:0,exp:"生活保護は公的扶助の中心で、生存権（第25条）にもとづく制度です。"},
+{id:"C043",cat:"civics",unit:"C-B2",type:"choice",q:"40歳以上の人が保険料を納め、介護が必要になったときにサービスを受けられる制度は？",choices:["介護保険","雇用保険","生活保護","労災保険"],answer:0,exp:"介護保険制度は2000年に始まりました。"},
+{id:"C044",cat:"civics",unit:"C-B2",type:"tf",q:"所得税は、間接税である。",answer:false,exp:"所得税は、税を納める人と負担する人が同じ直接税です。消費税は間接税です。"},
+{id:"C045",cat:"civics",unit:"C-D1",type:"choice",q:"国連の安全保障理事会で常任理事国がもつ、1か国でも反対すると決定できなくなる権利は？",choices:["拒否権","参政権","請願権","黙秘権"],answer:0,exp:"常任理事国は、アメリカ・イギリス・フランス・ロシア・中国の5か国です。"},
+{id:"C046",cat:"civics",unit:"C-D1",type:"choice",q:"国連安全保障理事会の常任理事国に、あてはまらない国は？",choices:["日本","アメリカ","中国","フランス"],answer:0,exp:"日本は常任理事国ではありませんが、非常任理事国に何度も選ばれています。"},
+{id:"C047",cat:"civics",unit:"C-D1",type:"choice",q:"教育・科学・文化を通じて平和をめざし、世界遺産の登録なども行う国連の機関は？",choices:["UNESCO（ユネスコ）","UNICEF（ユニセフ）","WHO（世界保健機関）","IMF（国際通貨基金）"],answer:0,exp:"日本では富士山や法隆寺、白神山地などが世界遺産に登録されています。"},
+{id:"C048",cat:"civics",unit:"C-D1",type:"choice",q:"子どもたちの命と健康を守るために活動する国連の機関は？",choices:["UNICEF（ユニセフ）","UNESCO（ユネスコ）","IMF（国際通貨基金）","WTO（世界貿易機関）"],answer:0,exp:"ユニセフは「国連児童基金」とよばれます。"},
+{id:"C049",cat:"civics",unit:"C-D1",type:"tf",q:"二酸化炭素などの温室効果ガスが増えることが、地球温暖化の大きな原因と考えられている。",answer:true,exp:"地球温暖化が進むと、海面の上昇や異常気象などが起こるおそれがあります。"},
+{id:"C050",cat:"civics",unit:"C-D1",type:"choice",q:"日本の非核三原則は「核兵器を持たず、つくらず、」何？",choices:["持ちこませず","使わず","売らず","調べず"],answer:0,exp:"日本は世界で唯一、戦争で核兵器の被害を受けた国です。"},
+{id:"C051",cat:"civics",unit:"C-A1",type:"choice",q:"生まれる子どもの数が減り、人口にしめる高齢者の割合が増えることを何という？",choices:["少子高齢化","ドーナツ化","過密化","グローバル化"],answer:0,exp:"少子高齢化が進むと、働く世代の負担が大きくなるなどの課題があります。"},
+{id:"C052",cat:"civics",unit:"C-A1",type:"choice",q:"人・もの・お金・情報などが国境をこえて行き来し、世界の結びつきが強まることを何という？",choices:["グローバル化","少子化","過疎化","高齢化"],answer:0,exp:"グローバル化によって、国際分業や国際競争が進んでいます。"},
+{id:"C053",cat:"civics",unit:"C-A1",type:"choice",q:"情報通信技術が発達し、社会の中で情報が大きな役割をもつようになることを何という？",choices:["情報化","グローバル化","高齢化","工業化"],answer:0,exp:"スマートフォンやインターネットの普及が、情報化を大きく進めました。"},
+{id:"C054",cat:"civics",unit:"C-A1",type:"tf",q:"情報リテラシーとは、情報を正しく読み取り、適切に活用する力のことである。",answer:true,exp:"インターネットの情報をうのみにせず、発信元を確かめることなどがふくまれます。"},
+{id:"C055",cat:"civics",unit:"C-A1",type:"choice",q:"「人工知能」を表す略称は？",choices:["AI","SNS","GPS","ATM"],answer:0,exp:"AIは Artificial Intelligence（人工的な知能）の略です。"},
+{id:"C056",cat:"civics",unit:"C-A1",type:"choice",q:"3月3日に行われる、女の子の成長を願う日本の伝統的な行事は？",choices:["ひな祭り（桃の節句）","端午の節句","七夕","七五三"],answer:0,exp:"端午の節句は5月5日の行事です。"},
+{id:"C057",cat:"civics",unit:"C-A1",type:"tf",q:"七夕は、一般に7月7日の行事である。",answer:true,exp:"地域によっては、仙台の七夕まつりのように8月に行うところもあります。"},
+{id:"C058",cat:"civics",unit:"C-A2",type:"choice",q:"話し合いで合意をつくるとき、むだを省き、時間やお金などを最も有効に使おうとする考え方は？",choices:["効率","公正","平等","多数決"],answer:0,exp:"合意をつくるときは「効率」と「公正」の両方の考え方が大切です。"},
+{id:"C059",cat:"civics",unit:"C-A2",type:"choice",q:"話し合いで合意をつくるとき、手続きや結果が一部の人にだけ不利にならないようにする考え方は？",choices:["公正","効率","独占","競争"],answer:0,exp:"みんなが参加して決めているか（手続きの公正さ）や、結果が不当でないか（結果の公正さ）を考えます。"},
+{id:"C060",cat:"civics",unit:"C-A2",type:"tf",q:"多数決で決めるときは、少数意見を聞く必要はない。",answer:false,exp:"多数決で決める前に、少数意見もよく聞くこと（少数意見の尊重）が大切です。"},
+{id:"C061",cat:"civics",unit:"C-A2",type:"choice",q:"私たちが生まれて最初に所属する、最も身近な社会集団は？",choices:["家族","学校","地域社会","国家"],answer:0,exp:"人間は、家族や学校、地域社会などさまざまな社会集団の中で生きています。"},
+{id:"C062",cat:"civics",unit:"C-C1",type:"choice",q:"障がいのある人や高齢者などが生活するうえでの障壁（バリア）を取りのぞくことを何という？",choices:["バリアフリー","グローバル化","インフレーション","フェアトレード"],answer:0,exp:"段差をなくしたり、エレベーターを設置したりすることなどがあたります。"}
+];
+
+
+/* =====================================================================
+   中学校学習指導要領（平成29年告示）社会 の内容項目
+   ※世界史は中学では「歴史的分野」の中で日本史と一緒に扱われます。
+   ===================================================================== */
+const UNITS = {
+  "G-A1":"地理的分野 A(1) 地域構成",
+  "G-B1":"地理的分野 B(1) 世界各地の人々の生活と環境",
+  "G-B2":"地理的分野 B(2) 世界の諸地域",
+  "G-C1":"地理的分野 C(1) 地域調査の手法",
+  "G-C2":"地理的分野 C(2) 日本の地域的特色と地域区分",
+  "G-C3":"地理的分野 C(3) 日本の諸地域",
+  "G-C4":"地理的分野 C(4) 地域の在り方",
+  "H-A1":"歴史的分野 A(1) 私たちと歴史",
+  "H-A2":"歴史的分野 A(2) 身近な地域の歴史",
+  "H-B1":"歴史的分野 B(1) 古代までの日本",
+  "H-B2":"歴史的分野 B(2) 中世の日本",
+  "H-B3":"歴史的分野 B(3) 近世の日本",
+  "H-C1":"歴史的分野 C(1) 近代の日本と世界",
+  "H-C2":"歴史的分野 C(2) 現代の日本と世界",
+  "C-A1":"公民的分野 A(1) 私たちが生きる現代社会と文化の特色",
+  "C-A2":"公民的分野 A(2) 現代社会を捉える枠組み",
+  "C-B1":"公民的分野 B(1) 市場の働きと経済",
+  "C-B2":"公民的分野 B(2) 国民の生活と政府の役割",
+  "C-C1":"公民的分野 C(1) 人間の尊重と日本国憲法の基本的原則",
+  "C-C2":"公民的分野 C(2) 民主政治と政治参加",
+  "C-D1":"公民的分野 D(1) 世界平和と人類の福祉の増大",
+  "C-D2":"公民的分野 D(2) よりよい社会を目指して"
+};
+
+/* =====================================================================
+   入試風の大問データ（A4プリント用）
+   ---------------------------------------------------------------------
+   area : geo（地理） / hist（歴史） / civ（公民）
+   units: 指導要領の内容項目（UNITS のキー）
+   lead : 大問のリード文
+   mat  : 資料（HTMLで書く。表・年表・カード・会話文・図など）
+   items: 小問
+     type "choice": 記号選択。choices の answer 番目が正解。
+                    印刷時にア〜エの順番はシャッフル（fixed:true なら固定）
+     type "order" : 並べかえ。choices を「正しい年代順」に書いておく。
+                    印刷時にシャッフルされ、正解の記号順は自動で作られる
+     type "word"  : 語句を書く。answer に正解
+     type "write" : 文章で書く（記述）。answer に模範解答、point に採点の目安
+     exp          : 解説（省略可）
+     k:"T"        : 観点が「思考・判断・表現」の小問（記述は自動でこの観点）。
+                    つけなければ「知識・技能」。配点は形式と観点から自動計算
+   ===================================================================== */
+const SETS = [
+/* ---------- 地理 ---------- */
+{id:"SG1", area:"geo", units:["G-A1"], title:"世界の地域構成と時差",
+ lead:"次の資料は、世界のいくつかの都市と、その都市の時刻の基準となる経線（標準時子午線）をまとめたものである。これを見て、あとの問いに答えなさい。ただし、サマータイムは考えないものとする。",
+ mat:`<table class="mt"><tr><th>都市</th><th>国</th><th>標準時子午線</th></tr>
+<tr><td>東京</td><td>日本</td><td>東経135度</td></tr>
+<tr><td>ロンドン</td><td>イギリス</td><td>経度0度</td></tr>
+<tr><td>カイロ</td><td>エジプト</td><td>東経30度</td></tr>
+<tr><td>ニューヨーク</td><td>アメリカ合衆国</td><td>西経75度</td></tr></table>`,
+ items:[
+  {type:"word", q:"ロンドンを通る、経度0度の経線を何というか。書きなさい。", answer:"本初子午線", exp:"イギリスのロンドンにある旧グリニッジ天文台を通ります。"},
+  {type:"choice", q:"経度が何度ちがうごとに、1時間の時差が生じるか。次のア〜エから一つ選び、記号で書きなさい。", choices:["15度","10度","30度","24度"], answer:0, fixed:true, exp:"360度÷24時間＝15度です。"},
+  {type:"choice", q:"東京とカイロの時差は何時間か。次のア〜エから一つ選び、記号で書きなさい。", choices:["7時間","6時間","8時間","9時間"], answer:0, fixed:true, exp:"経度の差は135−30＝105度。105÷15＝7時間です。"},
+  {type:"choice", k:"T", q:"東京が1月10日の午前10時のとき、ニューヨークは何月何日の何時か。次のア〜エから一つ選び、記号で書きなさい。", choices:["1月9日の午後8時","1月10日の午前0時","1月10日の午後8時","1月9日の午前8時"], answer:0, exp:"東経と西経をまたぐので経度の差は135＋75＝210度。210÷15＝14時間で、ニューヨークは東京より14時間おくれています。"},
+  {type:"choice", q:"カイロがある大陸を、次のア〜エから一つ選び、記号で書きなさい。", choices:["アフリカ大陸","ユーラシア大陸","南アメリカ大陸","オーストラリア大陸"], answer:0},
+  {type:"write", q:"経度15度ごとに1時間の時差が生じるのはなぜか。「360度」「24時間」という語句を使って、簡潔に書きなさい。", answer:"地球は24時間で360度回転（自転）するので、1時間あたり15度ずつ回るから。", point:"「24時間で360度回る（自転する）」ことが書けていれば正解。"}
+ ]},
+
+{id:"SG2", area:"geo", units:["G-B1"], title:"世界各地の人々の生活と環境",
+ lead:"次のカードA〜Cは、世界のある地域の人々のくらしについてまとめたものである。これを読んで、あとの問いに答えなさい。",
+ mat:`<div class="cards">
+<div class="cd"><b>A</b>雨が少なく草原が広がる地域。羊や馬などの家畜を連れて移動しながらくらす人々がいる。組み立てや持ち運びがしやすい、移動式の住居（ゲル）を使っている。</div>
+<div class="cd"><b>B</b>一年中気温が高く、雨が多い地域。湿気や浸水を防ぐため、床を地面から高くした住居が見られる。</div>
+<div class="cd"><b>C</b>冬の寒さがきびしく、短い夏には針葉樹の森（タイガ）が広がる地域。地面の下には<u>一年中こおっている土</u>があり、床を地面から高くした建物が見られる。</div>
+</div>`,
+ items:[
+  {type:"choice", q:"Aのくらしが見られる国として最も適切なものを、次のア〜エから一つ選び、記号で書きなさい。", choices:["モンゴル","インドネシア","ブラジル","イギリス"], answer:0},
+  {type:"choice", q:"Aのように、家畜とともに水や草を求めて移動しながら行う牧畜を何というか。次のア〜エから一つ選び、記号で書きなさい。", choices:["遊牧","焼畑農業","酪農","二期作"], answer:0},
+  {type:"choice", q:"Bの地域が属する気候帯を、次のア〜エから一つ選び、記号で書きなさい。", choices:["熱帯","乾燥帯","温帯","冷帯（亜寒帯）"], answer:0, fixed:true},
+  {type:"choice", q:"Cの地域が属する気候帯を、次のア〜エから一つ選び、記号で書きなさい。", choices:["冷帯（亜寒帯）","熱帯","乾燥帯","温帯"], answer:0, exp:"タイガ（針葉樹林）が広がるのは冷帯（亜寒帯）の特徴です。"},
+  {type:"word", q:"Cの下線部「一年中こおっている土」を何というか。書きなさい。", answer:"永久凍土"},
+  {type:"write", q:"Cの地域で、建物の床を地面から高くしているのはなぜか。「熱」という語句を使って、簡潔に書きなさい。", answer:"建物から出る熱で永久凍土がとけて、建物がかたむくのを防ぐため。", point:"「建物の熱で地面（凍土）がとける」ことと「建物がかたむく（しずむ）のを防ぐ」ことが書けていれば正解。"}
+ ]},
+
+{id:"SG3", area:"geo", units:["G-C1","G-C2"], title:"日本の地域的特色と地域調査（山形県）",
+ lead:"次のメモは、ある生徒が山形県について調べたことをまとめたものである。これを読んで、あとの問いに答えなさい。",
+ mat:`<ul class="memo">
+<li>山形県は東北地方の日本海側にあり、県の中央を（　X　）が流れ、酒田市で日本海に注いでいる。</li>
+<li>冬は、北西から吹く（　Y　）の影響で雪が多い。</li>
+<li>2万5千分の1の地形図で調べると、<u>学校から駅までの長さは地図上で4cm</u>だった。</li>
+<li>地形図には、等高線の間隔がせまいところと、広いところがあった。</li>
+</ul>`,
+ items:[
+  {type:"choice", q:"メモの（ X ）にあてはまる川を、次のア〜エから一つ選び、記号で書きなさい。", choices:["最上川","北上川","信濃川","利根川"], answer:0, exp:"最上川は山形県だけを流れる川で、日本三大急流の一つとされます。"},
+  {type:"word", q:"メモの（ Y ）にあてはまる、季節によって吹く方向が変わる風を何というか。書きなさい。", answer:"季節風（モンスーン）"},
+  {type:"choice", q:"下線部について、学校から駅までの実際の距離はどれだけか。次のア〜エから一つ選び、記号で書きなさい。", choices:["1km","100m","4km","10km"], answer:0, fixed:true, exp:"4cm×25000＝100000cm＝1000m＝1kmです。"},
+  {type:"choice", q:"地形図で、等高線の間隔がせまいところはどのような土地か。次のア〜エから一つ選び、記号で書きなさい。", choices:["傾斜が急な土地","傾斜がゆるやかな土地","標高が低い平らな土地","川が流れている土地"], answer:0},
+  {type:"choice", q:"地形図で「文」の地図記号が表すものを、次のア〜エから一つ選び、記号で書きなさい。", choices:["小・中学校","寺院","郵便局","図書館"], answer:0},
+  {type:"write", q:"日本海側の地域で冬に雪が多くなるのはなぜか。「日本海」「山地」という語句を使って、簡潔に書きなさい。", answer:"北西からの季節風が日本海の上で水蒸気をふくみ、山地にぶつかって雪を降らせるから。", point:"「日本海で水分（水蒸気）をふくむ」ことと「山地にぶつかる」ことが書けていれば正解。"}
+ ]},
+
+/* ---------- 歴史 ---------- */
+{id:"SH1", area:"hist", units:["H-B1","H-B2"], title:"古代から中世の日本",
+ lead:"次の年表を見て、あとの問いに答えなさい。",
+ mat:`<table class="mt"><tr><th>年</th><th>できごと</th></tr>
+<tr><td>607</td><td>小野妹子が（　a　）として隋に送られる</td></tr>
+<tr><td>710</td><td>都が平城京に移される</td></tr>
+<tr><td>794</td><td>桓武天皇が都を（　b　）に移す</td></tr>
+<tr><td>1192</td><td>源頼朝が征夷大将軍に任じられる</td></tr>
+<tr><td>1274・1281</td><td>元軍が2度にわたって九州北部に襲来する（元寇）</td></tr>
+<tr><td>1338</td><td>足利尊氏が征夷大将軍に任じられる</td></tr></table>`,
+ items:[
+  {type:"word", q:"年表の（ a ）にあてはまる語句を書きなさい。", answer:"遣隋使"},
+  {type:"word", q:"年表の（ b ）にあてはまる都の名前を書きなさい。", answer:"平安京"},
+  {type:"choice", q:"794年から始まる時代に栄えた、日本の風土や生活に合った文化を何というか。次のア〜エから一つ選び、記号で書きなさい。", choices:["国風文化","天平文化","元禄文化","桃山文化"], answer:0, exp:"かな文字が生まれ、『源氏物語』や『枕草子』が書かれました。"},
+  {type:"choice", k:"T", q:"1192年から1338年までの間のできごととして正しいものを、次のア〜エから一つ選び、記号で書きなさい。", choices:["御成敗式目が定められた","大宝律令が定められた","墾田永年私財法が出された","応仁の乱が起こった"], answer:0, exp:"御成敗式目は1232年（鎌倉時代）。大宝律令は701年、墾田永年私財法は743年、応仁の乱は1467年です。"},
+  {type:"order", q:"次のア〜エのできごとを、年代の古い順に並べ、記号で書きなさい。", choices:["中大兄皇子らが蘇我氏をたおす（大化の改新が始まる）","東大寺の大仏がつくられる","承久の乱が起こる","応仁の乱が起こる"], exp:"645年→8世紀中ごろ（奈良時代）→1221年→1467年です。"},
+  {type:"write", q:"元寇のあと、多くの御家人が幕府に不満をもつようになった。その理由を「恩賞」という語句を使って、簡潔に書きなさい。", answer:"元軍を退けても新しい領地を得られなかったため、幕府は御家人に十分な恩賞を与えられなかったから。", point:"「戦っても十分な恩賞（領地）がもらえなかった」ことが書けていれば正解。"}
+ ]},
+
+{id:"SH2", area:"hist", units:["H-B3"], title:"近世の日本",
+ lead:"次のカードA〜Dは、ある生徒が近世の人物についてまとめたものである。これを読んで、あとの問いに答えなさい。",
+ mat:`<div class="cards">
+<div class="cd"><b>A</b>徳川吉宗　8代将軍となり、享保の改革を行った。民衆の意見を聞くために（　①　）を設けた。</div>
+<div class="cd"><b>B</b>織田信長　安土城を築き、城下では<u>市場の税を免除し、座の特権をなくして、だれでも自由に商売ができるようにした</u>。</div>
+<div class="cd"><b>C</b>徳川家光　3代将軍となり、<u>大名に1年おきに江戸と領地を行き来させる制度</u>を整えた。</div>
+<div class="cd"><b>D</b>豊臣秀吉　全国を統一し、百姓から刀や鉄砲などの武器を取り上げる（　②　）を行った。</div>
+</div>`,
+ items:[
+  {type:"word", q:"カードA〜Dを、その人物が活躍した年代の古い順に並べ、記号で書きなさい。", answer:"B→D→C→A", exp:"織田信長→豊臣秀吉→徳川家光→徳川吉宗の順です。"},
+  {type:"word", q:"Aの（ ① ）にあてはまる語句を書きなさい。", answer:"目安箱"},
+  {type:"word", q:"Bの下線部の政策を何というか。書きなさい。", answer:"楽市・楽座"},
+  {type:"word", q:"Cの下線部の制度を何というか。書きなさい。", answer:"参勤交代"},
+  {type:"word", q:"Dの（ ② ）にあてはまる語句を書きなさい。", answer:"刀狩"},
+  {type:"choice", q:"江戸時代、ヨーロッパの国の中で、長崎で日本と貿易することを許された国を、次のア〜エから一つ選び、記号で書きなさい。", choices:["オランダ","ポルトガル","スペイン","イギリス"], answer:0, exp:"キリスト教を布教しないオランダと、中国（清）だけが長崎で貿易を許されました。"},
+  {type:"write", q:"Dの（ ② ）や太閤検地によって、社会はどのように変わったか。「武士」「百姓」という語句を使って、簡潔に書きなさい。", answer:"武士と百姓（農民）の身分の区別がはっきりした。（兵農分離が進んだ。）", point:"「武士と百姓の身分が分かれた（区別された）」ことが書けていれば正解。"}
+ ]},
+
+{id:"SH3", area:"hist", units:["H-C1","H-C2"], title:"近代・現代の日本と世界",
+ lead:"次の年表を見て、あとの問いに答えなさい。",
+ mat:`<table class="mt"><tr><th>年</th><th>できごと</th></tr>
+<tr><td>1853</td><td>ペリーが浦賀に来航する</td></tr>
+<tr><td>1868</td><td>明治政府が（　a　）で新しい政治の方針を示す</td></tr>
+<tr><td>1894</td><td>日清戦争が起こる</td></tr>
+<tr><td>1904</td><td>日露戦争が起こる</td></tr>
+<tr><td>1929</td><td>世界恐慌が起こる</td></tr>
+<tr><td>1945</td><td>第二次世界大戦が終わる</td></tr>
+<tr><td>1956</td><td>日本が国際連合に加盟する</td></tr></table>`,
+ items:[
+  {type:"word", q:"年表の（ a ）にあてはまる語句を書きなさい。", answer:"五箇条の御誓文"},
+  {type:"choice", q:"日清戦争の講和条約を、次のア〜エから一つ選び、記号で書きなさい。", choices:["下関条約","ポーツマス条約","日米和親条約","サンフランシスコ平和条約"], answer:0, exp:"ポーツマス条約は日露戦争の講和条約です。"},
+  {type:"choice", q:"世界恐慌に対して、アメリカが公共事業などで景気を回復させようとした政策を、次のア〜エから一つ選び、記号で書きなさい。", choices:["ニューディール政策","ブロック経済","五か年計画","殖産興業"], answer:0, exp:"ブロック経済はイギリスやフランス、五か年計画はソ連の政策です。"},
+  {type:"order", q:"次のア〜エのできごとを、年代の古い順に並べ、記号で書きなさい。", choices:["大日本帝国憲法が発布される","日英同盟が結ばれる","普通選挙法が成立する","満州事変が起こる"], exp:"1889年→1902年→1925年→1931年です。"},
+  {type:"choice", q:"第二次世界大戦後の民主化で行われた、地主の土地を政府が買い上げて小作人に安く売りわたした改革を、次のア〜エから一つ選び、記号で書きなさい。", choices:["農地改革","地租改正","財閥解体","廃藩置県"], answer:0},
+  {type:"write", q:"日本が1956年に国際連合に加盟できたのはなぜか。「日ソ共同宣言」という語句を使って、簡潔に書きなさい。", answer:"日ソ共同宣言でソ連との国交が回復し、加盟に反対していたソ連が賛成するようになったから。", point:"「ソ連との国交が回復した」ことと「ソ連が反対しなくなった（賛成した）」ことが書けていれば正解。"}
+ ]},
+
+/* ---------- 公民 ---------- */
+{id:"SC1", area:"civ", units:["C-C1"], title:"日本国憲法と基本的人権",
+ lead:"次の会話文を読んで、あとの問いに答えなさい。",
+ mat:`<div class="talk">
+<p><b>生徒A：</b>日本国憲法の三つの基本原則は、国民主権、平和主義、基本的人権の尊重だね。</p>
+<p><b>生徒B：</b>第25条には「健康で文化的な最低限度の生活を営む権利」が定められているよ。</p>
+<p><b>生徒A：</b>社会の変化にともなって、憲法に直接は書かれていない<u>新しい人権</u>も主張されるようになったね。</p>
+<p><b>生徒B：</b>でも、人権は他の人の人権とぶつかるときには、制限されることもあるんだって。</p>
+<p><b>生徒A：</b>憲法を改正するには、国会の発議のあと、国民の承認が必要なんだよね。</p>
+</div>`,
+ items:[
+  {type:"word", q:"第25条に定められている権利を何というか。書きなさい。", answer:"生存権"},
+  {type:"choice", q:"第25条の権利は、基本的人権のうちどれに分類されるか。次のア〜エから一つ選び、記号で書きなさい。", choices:["社会権","自由権","参政権","請求権"], answer:0},
+  {type:"choice", q:"下線部の新しい人権にあたるものを、次のア〜エから一つ選び、記号で書きなさい。", choices:["プライバシーの権利","選挙権","教育を受ける権利","裁判を受ける権利"], answer:0},
+  {type:"word", q:"人権どうしがぶつかるときに、人権を制限することがある考え方を、日本国憲法では何という語句で表しているか。書きなさい。", answer:"公共の福祉"},
+  {type:"choice", q:"国会が憲法改正を発議するには、各議院の総議員の何以上の賛成が必要か。次のア〜エから一つ選び、記号で書きなさい。", choices:["3分の2以上","過半数","4分の3以上","2分の1以上"], answer:0, exp:"発議のあとの国民投票では、過半数の賛成が必要です。"},
+  {type:"word", q:"会話文の「国民の承認」のために行われる投票を何というか。書きなさい。", answer:"国民投票"},
+  {type:"choice", k:"T", q:"会話文の「人権は他の人の人権とぶつかるときには、制限されることもある」の具体例として最も適切なものを、次のア〜エから一つ選び、記号で書きなさい。", choices:["他人の名誉を傷つける内容をインターネットに書きこむことは、表現の自由でも認められない","だれでも好きな職業を選ぶことができる","満18歳以上の国民は選挙で投票できる","義務教育は無償で受けることができる"], answer:0, exp:"他人の人権（名誉やプライバシー）を侵害する場合、表現の自由も制限されることがあります。これが「公共の福祉」による制限です。"}
+ ]},
+
+{id:"SC2", area:"civ", units:["C-C2"], title:"民主政治のしくみ",
+ lead:"次の表は、日本の三権分立のしくみについてまとめたものである。これを見て、あとの問いに答えなさい。",
+ mat:`<table class="mt"><tr><th>どこから</th><th>どこへ</th><th>はたらき</th></tr>
+<tr><td>国会</td><td>内閣</td><td>（　X　）の決議</td></tr>
+<tr><td>内閣</td><td>国会</td><td>衆議院の解散</td></tr>
+<tr><td>国会</td><td>裁判所</td><td>弾劾裁判所の設置</td></tr>
+<tr><td>裁判所</td><td>国会</td><td>法律の違憲審査</td></tr>
+<tr><td>内閣</td><td>裁判所</td><td>最高裁判所長官の指名、その他の裁判官の任命</td></tr>
+<tr><td>国民</td><td>国会</td><td>選挙</td></tr>
+<tr><td>国民</td><td>裁判所</td><td>最高裁判所裁判官の（　Y　）</td></tr></table>`,
+ items:[
+  {type:"word", q:"表の（ X ）にあてはまる語句を書きなさい。", answer:"内閣不信任"},
+  {type:"word", q:"表の（ Y ）にあてはまる語句を書きなさい。", answer:"国民審査"},
+  {type:"choice", q:"法律などが憲法に違反していないかを最終的に判断することから、最高裁判所は何とよばれるか。次のア〜エから一つ選び、記号で書きなさい。", choices:["憲法の番人","国権の最高機関","唯一の立法機関","民主主義の学校"], answer:0},
+  {type:"choice", q:"裁判員制度で、国民が裁判員として参加する裁判を、次のア〜エから一つ選び、記号で書きなさい。", choices:["重大な刑事事件の第一審","民事裁判の第二審","すべての刑事裁判","最高裁判所での裁判"], answer:0},
+  {type:"choice", q:"地方自治で、住民が条例の制定を求めるときに必要な署名の数を、次のア〜エから一つ選び、記号で書きなさい。", choices:["有権者の50分の1以上","有権者の3分の1以上","有権者の過半数","有権者の10分の1以上"], answer:0, exp:"条例の制定・改廃の請求は、有権者の50分の1以上の署名を首長に提出します。"},
+  {type:"write", q:"国会では、衆議院に参議院より強い権限（衆議院の優越）が認められている。その理由を「任期」「解散」という語句を使って、簡潔に書きなさい。", answer:"衆議院は参議院より任期が短く解散もあるため、国民の意見をより反映しやすいと考えられるから。", point:"「任期が短い・解散がある」ことと「国民の意見を反映しやすい」ことが書けていれば正解。"}
+ ]},
+
+{id:"SC3", area:"civ", units:["C-B1","C-B2"], title:"私たちのくらしと経済",
+ lead:"次の図は、ある商品の価格と、需要量・供給量の関係を表したものである。これを見て、あとの問いに答えなさい。",
+ mat:`<svg class="fig" viewBox="0 0 360 260" width="300" role="img" aria-label="需要曲線と供給曲線のグラフ">
+<line x1="50" y1="230" x2="330" y2="230" stroke="#000"/><line x1="50" y1="230" x2="50" y2="15" stroke="#000"/>
+<text x="56" y="22" font-size="13">価格（高い）</text><text x="255" y="250" font-size="13">数量（多い）</text>
+<line x1="60" y1="30" x2="300" y2="230" stroke="#000" stroke-width="2"/>
+<line x1="60" y1="230" x2="300" y2="30" stroke="#000" stroke-width="2"/>
+<text x="302" y="225" font-size="15" font-weight="bold">A</text><text x="302" y="35" font-size="15" font-weight="bold">B</text>
+<line x1="50" y1="80" x2="300" y2="80" stroke="#000" stroke-dasharray="4 3"/>
+<text x="18" y="85" font-size="13">P1</text>
+</svg>`,
+ items:[
+  {type:"choice", q:"図のA・Bのうち、需要曲線はどちらか。次のア・イから一つ選び、記号で書きなさい。", choices:["A","B"], answer:0, fixed:true, exp:"需要曲線は、価格が上がると買いたい量が減るので右下がりになります。"},
+  {type:"word", q:"需要曲線と供給曲線が交わるところで決まる価格を何というか。書きなさい。", answer:"均衡価格"},
+  {type:"choice", k:"T", q:"価格がP1のとき、市場ではどのようなことが起こるか。次のア〜エから一つ選び、記号で書きなさい。", choices:["供給量が需要量を上回り、売れ残りが出る","需要量が供給量を上回り、品不足になる","需要量と供給量が等しくなる","需要量も供給量も0になる"], answer:0},
+  {type:"choice", q:"不景気のときに日本銀行が一般的に行う政策を、次のア〜エから一つ選び、記号で書きなさい。", choices:["銀行から国債などを買い、市場に出回るお金を増やす","銀行に国債などを売り、市場に出回るお金を減らす","税金を増やして、消費をおさえる","公共事業を減らして、支出をおさえる"], answer:0, exp:"日本銀行のこの政策を公開市場操作（オペレーション）といいます。税金や公共事業は政府の財政政策です。"},
+  {type:"choice", k:"T", q:"為替相場が1ドル＝100円から1ドル＝80円になったときの説明として正しいものを、次のア〜エから一つ選び、記号で書きなさい。", choices:["円高になり、日本からの輸出には不利になる","円安になり、日本からの輸出には有利になる","円高になり、日本からの輸出には有利になる","円安になり、日本からの輸出には不利になる"], answer:0, exp:"少ない円で1ドルと交換できるので、円の価値が上がった（円高）ことになります。"},
+  {type:"word", q:"株式会社が利益の一部を、株主に分けて支払うお金を何というか。書きなさい。", answer:"配当（配当金）"},
+  {type:"write", q:"消費税には、所得の低い人ほど負担が重くなる面がある。その理由を「所得」「税率」という語句を使って、簡潔に書きなさい。", answer:"所得に関係なく同じ税率がかかるため、所得の低い人ほど、所得にしめる税負担の割合が高くなるから。", point:"「所得に関係なく税率が同じ」ことと「所得の低い人ほど負担の割合が高い」ことが書けていれば正解。"}
+ ]},
+{id:"SG4", area:"geo", units:["G-B2"], title:"世界の諸地域（国のカード）",
+ lead:"次のカードA〜Dは、ある生徒が世界の国について調べてまとめたものである。これを読んで、あとの問いに答えなさい。",
+ mat:`<div class="cards">
+<div class="cd"><b>A</b>国土の大部分が南アメリカ大陸にあり、流域面積が世界最大の川が流れる。かつてポルトガルの植民地だったため、ポルトガル語が公用語である。</div>
+<div class="cd"><b>B</b>南半球にある、一つの大陸が一つの国になっている国。先住民のアボリジニがくらし、首都は（　①　）である。</div>
+<div class="cd"><b>C</b>南アジアの国。国民の多くがヒンドゥー教を信仰している。近年は、南部の都市を中心にICT（情報通信技術）産業が発達している。</div>
+<div class="cd"><b>D</b>ヨーロッパ連合（EU）の加盟国で、首都はパリ。EUの共通通貨である（　②　）を使っている。</div>
+</div>`,
+ items:[
+  {type:"choice", q:"Aの国を、次のア〜エから一つ選び、記号で書きなさい。", choices:["ブラジル","アルゼンチン","メキシコ","ペルー"], answer:0, exp:"アルゼンチン・メキシコ・ペルーではスペイン語が使われています。"},
+  {type:"word", q:"Bの（ ① ）にあてはまる都市名を書きなさい。", answer:"キャンベラ", exp:"最大の都市はシドニーですが、首都はキャンベラです。"},
+  {type:"choice", q:"Bの国が属する州を、次のア〜エから一つ選び、記号で書きなさい。", choices:["オセアニア州","アジア州","アフリカ州","南アメリカ州"], answer:0},
+  {type:"choice", q:"Cの国を、次のア〜エから一つ選び、記号で書きなさい。", choices:["インド","タイ","中国","インドネシア"], answer:0},
+  {type:"word", q:"Dの（ ② ）にあてはまる語句を書きなさい。", answer:"ユーロ"},
+  {type:"write", q:"Bの国では、12月から2月ごろが夏になる。その理由を「南半球」という語句を使って、簡潔に書きなさい。", answer:"南半球にあり、北半球にある日本とは季節が逆になるから。", point:"「南半球にある」ことと「日本（北半球）と季節が逆」ということが書けていれば正解。"}
+ ]},
+
+{id:"SG5", area:"geo", units:["G-C3"], title:"日本の諸地域（東北地方）",
+ lead:"次のカードA〜Dは、東北地方の4つの県についてまとめたものである。これを読んで、あとの問いに答えなさい。",
+ mat:`<div class="cards">
+<div class="cd"><b>A</b>青森県　りんごの栽培がさかん。夏には「ねぶた祭」が行われる。</div>
+<div class="cd"><b>B</b>宮城県　東北地方の中心となる都市の（　①　）市がある。夏には七夕まつりが行われる。</div>
+<div class="cd"><b>C</b>山形県　さくらんぼの栽培がさかん。夏には「花笠まつり」が行われる。</div>
+<div class="cd"><b>D</b>秋田県　米づくりがさかん。夏には「竿燈まつり」が行われる。</div>
+</div>`,
+ items:[
+  {type:"word", q:"Bの（ ① ）にあてはまる都市名を書きなさい。", answer:"仙台"},
+  {type:"choice", k:"T", q:"A〜Dの県のうち、日本海に面していない県はどれか。次のア〜エから一つ選び、記号で書きなさい。", choices:["A","B","C","D"], answer:1, fixed:true, exp:"宮城県は太平洋側の県です。青森県は日本海と太平洋の両方に面しています。"},
+  {type:"choice", q:"Cの県の天童市で生産がさかんな伝統的工芸品を、次のア〜エから一つ選び、記号で書きなさい。", choices:["将棋の駒","南部鉄器","輪島塗","西陣織"], answer:0, exp:"南部鉄器は岩手県、輪島塗は石川県、西陣織は京都府の伝統的工芸品です。"},
+  {type:"choice", q:"岩手県や宮城県の三陸海岸などに見られる、海岸線が複雑に入り組んだ海岸を何というか。次のア〜エから一つ選び、記号で書きなさい。", choices:["リアス海岸","砂浜海岸","サンゴ礁","三角州"], answer:0, exp:"波がおだやかで、かきやわかめなどの養殖に向いています。"},
+  {type:"choice", q:"東北地方の太平洋側で、夏に吹く冷たく湿った北東の風を何というか。次のア〜エから一つ選び、記号で書きなさい。", choices:["やませ","からっ風","偏西風","季節風（冬）"], answer:0},
+  {type:"write", q:"(5)の風が続くと、米の収穫量が減ることがある。その理由を「気温」という語句を使って、簡潔に書きなさい。", answer:"夏の気温が上がらず、稲が十分に育たないから。", point:"「気温が上がらない（低い）」ことと「稲が育たない」ことが書けていれば正解。"}
+ ]},
+
+{id:"SH4", area:"hist", units:["H-B1","H-B3","H-C1"], title:"日本の文化と作品",
+ lead:"次の表は、日本の文学や美術の作品と、その作者などをまとめたものである。これを見て、あとの問いに答えなさい。",
+ mat:`<table class="mt"><tr><th>作品</th><th>作者</th><th>時代</th></tr>
+<tr><td>『源氏物語』</td><td>紫式部</td><td>平安時代</td></tr>
+<tr><td>『枕草子』</td><td>（　a　）</td><td>平安時代</td></tr>
+<tr><td>『奥の細道』</td><td>松尾芭蕉</td><td>（　b　）時代</td></tr>
+<tr><td>「富嶽三十六景」</td><td>葛飾北斎</td><td>（　b　）時代</td></tr>
+<tr><td>『学問のすゝめ』</td><td>福沢諭吉</td><td>明治時代</td></tr>
+<tr><td>『坊っちゃん』</td><td>（　c　）</td><td>明治時代</td></tr></table>`,
+ items:[
+  {type:"word", q:"表の（ a ）にあてはまる人物名を書きなさい。", answer:"清少納言"},
+  {type:"word", q:"表の（ b ）にあてはまる語句を書きなさい。", answer:"江戸"},
+  {type:"choice", q:"表の（ c ）にあてはまる人物を、次のア〜エから一つ選び、記号で書きなさい。", choices:["夏目漱石","芥川龍之介","樋口一葉","宮沢賢治"], answer:0},
+  {type:"choice", q:"平安時代に漢字をもとにつくられ、『源氏物語』などを書くのに使われた文字を、次のア〜エから一つ選び、記号で書きなさい。", choices:["かな文字","甲骨文字","くさび形文字","ローマ字"], answer:0},
+  {type:"choice", q:"『学問のすゝめ』の初めの部分の言葉として知られるものを、次のア〜エから一つ選び、記号で書きなさい。", choices:["天は人の上に人を造らず人の下に人を造らず","和をもって貴しとなす","祇園精舎の鐘の声、諸行無常の響きあり","春はあけぼの"], answer:0, exp:"「和をもって…」は十七条の憲法、「祇園精舎…」は『平家物語』、「春はあけぼの」は『枕草子』の言葉です。"},
+  {type:"order", q:"次のア〜エの作品を、つくられた年代の古い順に並べ、記号で書きなさい。", choices:["『万葉集』","『源氏物語』","『奥の細道』","『学問のすゝめ』"], exp:"奈良時代→平安時代→江戸時代→明治時代です。"},
+  {type:"write", q:"江戸時代、浮世絵は多くの人々に親しまれた。浮世絵が広まった理由の一つを、「版画」という語句を使って、簡潔に書きなさい。", answer:"木版画として大量に刷ることができ、安く手に入ったから。", point:"「版画なので大量に刷れる」ことか「安く買える」ことのどちらかが書けていれば正解。"}
+ ]},
+
+{id:"SH5", area:"hist", units:["H-C2"], title:"戦後の日本",
+ lead:"次の年表を見て、あとの問いに答えなさい。",
+ mat:`<table class="mt"><tr><th>年</th><th>できごと</th></tr>
+<tr><td>1946</td><td>日本国憲法が公布される</td></tr>
+<tr><td>1951</td><td>（　a　）平和条約に調印する（翌年、日本は独立を回復）</td></tr>
+<tr><td>1964</td><td>東京オリンピックが開かれる</td></tr>
+<tr><td>1972</td><td>沖縄が日本に返還される</td></tr>
+<tr><td>1973</td><td>石油危機（オイルショック）が起こる</td></tr></table>`,
+ items:[
+  {type:"word", q:"年表の（ a ）にあてはまる都市名を書きなさい。", answer:"サンフランシスコ"},
+  {type:"choice", q:"1951年、平和条約と同じ日にアメリカと結んだ条約を、次のア〜エから一つ選び、記号で書きなさい。", choices:["日米安全保障条約","日米和親条約","日米修好通商条約","日韓基本条約"], answer:0, exp:"この条約で、独立後もアメリカ軍が日本にとどまることになりました。"},
+  {type:"choice", q:"1964年の東京オリンピックに合わせて開業した高速鉄道を、次のア〜エから一つ選び、記号で書きなさい。", choices:["東海道新幹線","東北新幹線","山形新幹線","北陸新幹線"], answer:0},
+  {type:"choice", q:"高度経済成長期に家庭に広まった「三種の神器」に、あてはまらないものを、次のア〜エから一つ選び、記号で書きなさい。", choices:["パソコン","白黒テレビ","電気洗濯機","電気冷蔵庫"], answer:0, exp:"三種の神器は、白黒テレビ・電気洗濯機・電気冷蔵庫です。"},
+  {type:"choice", q:"高度経済成長期に問題となった四大公害病のうち、熊本県で発生したものを、次のア〜エから一つ選び、記号で書きなさい。", choices:["水俣病","イタイイタイ病","四日市ぜんそく","新潟水俣病"], answer:0, exp:"イタイイタイ病は富山県、四日市ぜんそくは三重県、新潟水俣病は新潟県で発生しました。"},
+  {type:"order", q:"次のア〜エのできごとを、年代の古い順に並べ、記号で書きなさい。", choices:["サンフランシスコ平和条約に調印する","東京オリンピックが開かれる","沖縄が日本に返還される","石油危機が起こる"], exp:"1951年→1964年→1972年→1973年です。"},
+  {type:"write", q:"高度経済成長期に、各地で公害が問題になった。その理由を「工場」という語句を使って、簡潔に書きなさい。", answer:"経済成長が優先され、工場から出る有害な物質（排水やけむり）への対策が十分に行われなかったから。", point:"「工場の排水・けむりなどで環境がよごされた」ことが書けていれば正解。"}
+ ]},
+
+{id:"SC4", area:"civ", units:["C-B1"], title:"消費者のくらしと契約",
+ lead:"次の会話文を読んで、あとの問いに答えなさい。",
+ mat:`<div class="talk">
+<p><b>生徒：</b>昨日、家に来た販売員から高い浄水器を買う契約をしちゃいました…。</p>
+<p><b>先生：</b>訪問販売なら、一定の期間内であれば無条件で契約を取り消せる（　①　）制度があるよ。</p>
+<p><b>生徒：</b>そうなんですね。お店で物を買うのも、契約なんですか？</p>
+<p><b>先生：</b>そうだよ。それから、商品の欠陥でけがをしたとき、企業に責任を負わせる<u>法律</u>もあるんだ。</p>
+<p><b>生徒：</b>最近は現金のほかに、クレジットカードや電子マネーで払う人も多いですね。</p>
+</div>`,
+ items:[
+  {type:"word", q:"会話文の（ ① ）にあてはまる語句を書きなさい。", answer:"クーリング・オフ"},
+  {type:"choice", q:"下線部の法律を、次のア〜エから一つ選び、記号で書きなさい。", choices:["製造物責任法（PL法）","独占禁止法","労働基準法","環境基本法"], answer:0},
+  {type:"choice", k:"T", q:"契約についての説明として正しいものを、次のア〜エから一つ選び、記号で書きなさい。", choices:["契約は、口約束でも成立する","契約は、契約書がなければ成立しない","一度結んだ契約は、どんな場合でも取り消せない","店で商品を買うことは、契約にあたらない"], answer:0},
+  {type:"choice", q:"クレジットカードで買い物をしたときの説明として正しいものを、次のア〜エから一つ選び、記号で書きなさい。", choices:["代金は、あとでカード会社を通じて支払う","代金を支払う必要はない","前もってお金を入金（チャージ）しておく必要がある","必ず現金より安く買える"], answer:0, exp:"クレジットカードは「後払い」です。使いすぎに注意が必要です。"},
+  {type:"choice", q:"消費者を守るための仕事をまとめて行う国の機関を、次のア〜エから一つ選び、記号で書きなさい。", choices:["消費者庁","気象庁","防衛省","文部科学省"], answer:0},
+  {type:"write", q:"訪問販売などで（ ① ）の制度が設けられているのはなぜか。「考える」という語句を使って、簡潔に書きなさい。", answer:"訪問販売では、消費者が冷静に考える時間がないまま契約してしまうことがあるから。", point:"「よく考える時間がない（とつぜん勧誘される）まま契約してしまう」ことが書けていれば正解。"}
+ ]},
+
+{id:"SC5", area:"civ", units:["C-D1"], title:"国際社会と国際連合",
+ lead:"次の表は、国際連合（国連）のおもな機関と役割をまとめたものである。これを見て、あとの問いに答えなさい。",
+ mat:`<table class="mt"><tr><th>機関</th><th>おもな役割</th></tr>
+<tr><td>安全保障理事会</td><td>世界の平和と安全を守る。常任理事国の5か国は（　①　）をもつ。</td></tr>
+<tr><td>UNESCO（ユネスコ）</td><td>教育・科学・文化を通じて平和をめざす。（　②　）の登録も行う。</td></tr>
+<tr><td>UNICEF（ユニセフ）</td><td>子どもたちの命と健康を守る。</td></tr>
+<tr><td>WHO（世界保健機関）</td><td>感染症の対策などで、人々の健康を守る。</td></tr></table>`,
+ items:[
+  {type:"word", q:"表の（ ① ）にあてはまる語句を書きなさい。", answer:"拒否権"},
+  {type:"word", q:"表の（ ② ）にあてはまる語句を書きなさい。", answer:"世界遺産"},
+  {type:"choice", q:"安全保障理事会の常任理事国に、あてはまらない国を、次のア〜エから一つ選び、記号で書きなさい。", choices:["日本","アメリカ","イギリス","ロシア"], answer:0},
+  {type:"choice", q:"国連が紛争地域で行う平和維持活動の略称を、次のア〜エから一つ選び、記号で書きなさい。", choices:["PKO","NGO","ODA","EU"], answer:0, exp:"日本の自衛隊も、PKOに参加したことがあります。"},
+  {type:"choice", q:"先進国の政府が、発展途上国に行う資金や技術の援助の略称を、次のア〜エから一つ選び、記号で書きなさい。", choices:["ODA","PKO","NGO","WHO"], answer:0, exp:"ODAは政府開発援助、NGOは非政府組織のことです。"},
+  {type:"choice", q:"2015年に採択された、温室効果ガスの削減をすべての参加国が目指す国際的な枠組みを、次のア〜エから一つ選び、記号で書きなさい。", choices:["パリ協定","京都議定書","ラムサール条約","ワシントン条約"], answer:0, exp:"京都議定書（1997年）では、削減の義務は先進国だけでした。"},
+  {type:"write", q:"安全保障理事会では、（ ① ）があるために、重要なことが決められないことがある。その理由を「1か国」という語句を使って、簡潔に書きなさい。", answer:"常任理事国が1か国でも反対すると、決定できないから。", point:"「常任理事国が1か国でも反対すると決まらない」ことが書けていれば正解。"}
+ ]}
+];
+
+/* ===================================================================== */
+
+const CATS = [
+  {key:"mix",   label:"社会科ミックス"},
+  {key:"world", label:"世界史"},
+  {key:"japan", label:"日本史"},
+  {key:"geo",   label:"地理"},
+  {key:"civics",label:"公民"}
+];
+const CAT_LABEL = {world:"世界史",japan:"日本史",geo:"地理",civics:"公民",mix:"社会科ミックス"};
+const TIMES  = [15,30,50];
+const COUNTS = [10,20,30,50];
+
+const $ = id => document.getElementById(id);
+function show(id){ ["setup","quiz","result","teacher","printView"].forEach(s => $(s).classList.toggle("hidden", s!==id)); window.scrollTo(0,0); }
+function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+function poolFor(cat){ return cat==="mix" ? QUESTIONS.slice() : QUESTIONS.filter(q => q.cat===cat); }
+function mmss(ms){ const s=Math.max(0,Math.ceil(ms/1000)); return String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0"); }
+function el(tag, cls, text){ const e=document.createElement(tag); if(cls) e.className=cls; if(text!=null) e.textContent=text; return e; }
+
+/* ---------- スタート画面の組み立て ---------- */
+function radio(group, value, label, checked){
+  const l=el("label","opt"); const i=document.createElement("input");
+  i.type="radio"; i.name=group; i.value=value; if(checked) i.checked=true;
+  l.appendChild(i); l.appendChild(el("span",null,label)); return l;
+}
+CATS.forEach((c,n) => $("catOpts").appendChild(radio("cat", c.key, c.label, n===0)));
+TIMES.forEach((t,n)  => $("timeOpts").appendChild(radio("how", "time:"+t, t+"分", n===0)));
+COUNTS.forEach(c     => $("countOpts").appendChild(radio("how", "count:"+c, c+"問", false)));
+
+function readSettings(){
+  const cat = document.querySelector('input[name="cat"]:checked').value;
+  const [mode, v] = document.querySelector('input[name="how"]:checked').value.split(":");
+  return {cat, mode, value:Number(v)};
+}
+function updateLoopNote(){
+  const s=readSettings(); const n=poolFor(s.cat).length; const note=$("loopNote");
+  if(s.mode==="count" && s.value>n){
+    note.textContent="※"+CAT_LABEL[s.cat]+"の問題は今のところ"+n+"問です。"+(n+1)+"問目からは、同じ問題が順番を変えてもう一度出ます。";
+    note.classList.remove("hidden");
+  } else note.classList.add("hidden");
+}
+document.querySelectorAll('#setup input').forEach(i => i.addEventListener("change", updateLoopNote));
+updateLoopNote();
+
+/* ---------- 出題 ---------- */
+let S = null;
+
+function startQuiz(settings){
+  stopTimer();
+  const pool = poolFor(settings.cat);
+  S = {settings, pool, deck:shuffle(pool.slice()), pos:0, round:1, num:0, correct:0,
+       history:[], current:null, answered:true, endAt:null, timerId:null, finished:false,
+       startedAt:new Date()};
+  $("timer").classList.toggle("hidden", settings.mode!=="time");
+  if(settings.mode==="time"){
+    S.endAt = Date.now() + settings.value*60*1000;
+    S.timerId = setInterval(tick, 250);
+    tick();
+  }
+  show("quiz");
+  nextQuestion();
+}
+
+function stopTimer(){ if(S && S.timerId){ clearInterval(S.timerId); S.timerId=null; } }
+
+function tick(){
+  if(!S || S.finished) return;
+  const left = S.endAt - Date.now();
+  const t=$("timer");
+  t.textContent = "残り " + mmss(left);
+  t.classList.toggle("low", left <= 60*1000);
+  $("barFill").style.width = Math.max(0, Math.min(100, 100*left/(S.settings.value*60*1000))) + "%";
+  if(left <= 0) finish("timeup");
+}
+
+function nextQuestion(){
+  if(S.finished) return;
+  if(S.settings.mode==="count" && S.num >= S.settings.value){ finish("done"); return; }
+
+  let roundChanged = false;
+  if(S.pos >= S.deck.length){
+    const last = S.current;
+    S.deck = shuffle(S.pool.slice());
+    // 周の切れ目で同じ問題が2回続かないようにする
+    if(last && S.deck.length>1 && S.deck[0]===last){ [S.deck[0],S.deck[1]]=[S.deck[1],S.deck[0]]; }
+    S.pos = 0; S.round++; roundChanged = true;
+  }
+  const q = S.deck[S.pos++];
+  S.current = q; S.answered = false; S.num++;
+  renderQuestion(q, roundChanged);
+}
+
+function renderQuestion(q, roundChanged){
+  const s=S.settings;
+  $("qNum").textContent = s.mode==="count" ? ("第"+S.num+"問 / "+s.value+"問") : ("第"+S.num+"問");
+  $("scoreNow").textContent = "正解 " + S.correct;
+  if(s.mode==="count") $("barFill").style.width = (100*(S.num-1)/s.value) + "%";
+
+  const rn=$("roundNote");
+  if(roundChanged){ rn.textContent = S.round+"周目に入りました。問題の順番を入れかえて、もう一度出題します。"; rn.classList.remove("hidden"); }
+  else rn.classList.add("hidden");
+
+  $("qTag").textContent = CAT_LABEL[q.cat] + "　" + (q.type==="tf" ? "○×問題" : "四択問題");
+  $("qText").textContent = q.q;
+  const box=$("choices"); box.innerHTML="";
+  box.classList.toggle("tf", q.type==="tf");
+
+  if(q.type==="tf"){
+    [[true,"○"],[false,"×"]].forEach(([val,label]) => {
+      const b=el("button","choice",label);
+      b.setAttribute("aria-label", val ? "○（正しい）" : "×（まちがい）");
+      b.dataset.val = String(val);
+      b.addEventListener("click", () => answer(b));
+      box.appendChild(b);
+    });
+  } else {
+    const order = shuffle([0,1,2,3].slice(0,q.choices.length));
+    order.forEach((ci,n) => {
+      const b=el("button","choice");
+      b.appendChild(el("span","no",String(n+1)));
+      b.appendChild(el("span",null,q.choices[ci]));
+      b.dataset.idx = String(ci);
+      b.addEventListener("click", () => answer(b));
+      box.appendChild(b);
+    });
+  }
+  $("feedback").classList.add("hidden");
+  window.scrollTo(0,0);
+}
+
+function correctLabel(q){ return q.type==="tf" ? (q.answer ? "○" : "×") : q.choices[q.answer]; }
+
+function answer(btn){
+  if(!S || S.finished || S.answered) return;
+  const q=S.current; S.answered = true;
+  let ok, chosen;
+  if(q.type==="tf"){ const v = btn.dataset.val==="true"; ok = (v===q.answer); chosen = v ? "○" : "×"; }
+  else { const i=Number(btn.dataset.idx); ok = (i===q.answer); chosen = q.choices[i]; }
+  if(ok) S.correct++;
+  S.history.push({n:S.num, q, chosen, ok});
+
+  $("choices").querySelectorAll(".choice").forEach(b => {
+    b.disabled = true;
+    const isCorrect = q.type==="tf" ? (b.dataset.val===String(q.answer)) : (Number(b.dataset.idx)===q.answer);
+    if(isCorrect) b.classList.add("correct");
+    else if(b===btn) b.classList.add("wrong");
+    else b.classList.add("dim");
+  });
+
+  const fb=$("feedback");
+  fb.className = "feedback " + (ok ? "ok" : "ng");
+  $("fbHead").textContent = ok ? "⭕ 正解！" : "✖ ざんねん… 正解は「" + correctLabel(q) + "」";
+  $("fbExp").textContent = q.exp;
+  $("scoreNow").textContent = "正解 " + S.correct;
+  const last = S.settings.mode==="count" && S.num >= S.settings.value;
+  $("nextBtn").textContent = last ? "結果を見る" : "次へ";
+  if(S.settings.mode==="count") $("barFill").style.width = (100*S.num/S.settings.value) + "%";
+  fb.classList.remove("hidden");
+  $("nextBtn").focus({preventScroll:true});
+  fb.scrollIntoView({block:"nearest", behavior:"smooth"});
+}
+
+$("nextBtn").addEventListener("click", nextQuestion);
+$("quitBtn").addEventListener("click", () => {
+  if(confirm("ここで終わりにして、結果を見ますか？")) finish("quit");
+});
+
+/* ---------- 結果 ---------- */
+function finish(reason){
+  if(!S || S.finished) return;
+  S.finished = true; stopTimer();
+  const answered = S.history.length;
+  const rate = answered ? Math.round(S.correct/answered*1000)/10 : 0;
+  const s=S.settings;
+
+  $("resTitle").textContent = reason==="timeup" ? "時間になりました！ 結果" : "結果";
+  const notes=[];
+  if(!S.answered && S.current){
+    notes.push(reason==="timeup" ? "時間切れのため、最後に表示されていた問題は「未回答」として数えていません。"
+                                 : "最後に表示されていた問題は「未回答」として数えていません。");
+  }
+  if(reason==="quit" && s.mode==="count") notes.push("途中で終了しました（"+s.value+"問中 "+answered+"問に回答）。");
+  $("resNote").textContent = notes.join(" ");
+  $("resNote").classList.toggle("hidden", notes.length===0);
+
+  $("resAnswered").textContent = answered;
+  $("resCorrect").textContent = S.correct;
+  $("resRate").textContent = rate;
+  const d=S.startedAt;
+  $("resMeta").textContent = "分野：" + CAT_LABEL[s.cat] + "　やり方：" + (s.mode==="time" ? s.value+"分" : s.value+"問") +
+    "　開始：" + (d.getMonth()+1) + "/" + d.getDate() + " " + String(d.getHours()).padStart(2,"0") + ":" + String(d.getMinutes()).padStart(2,"0");
+
+  const list=$("missList"); list.innerHTML="";
+  const misses=S.history.filter(h => !h.ok);
+  if(misses.length===0){
+    list.appendChild(el("p",null, answered ? "まちがえた問題はありません。すばらしい！" : "回答した問題がありません。"));
+  } else {
+    misses.forEach(h => {
+      const m=el("div","miss");
+      m.appendChild(el("div","mq","第"+h.n+"問（"+CAT_LABEL[h.q.cat]+"）　"+h.q.q));
+      const a=el("div","ma");
+      a.appendChild(document.createTextNode("あなたの答え："));
+      a.appendChild(el("span","y",h.chosen));
+      a.appendChild(document.createTextNode("　正解："));
+      a.appendChild(el("span","c",correctLabel(h.q)));
+      m.appendChild(a);
+      m.appendChild(el("div","me",h.q.exp));
+      list.appendChild(m);
+    });
+  }
+  show("result");
+}
+
+$("startBtn").addEventListener("click", () => startQuiz(readSettings()));
+$("retryBtn").addEventListener("click", () => startQuiz(S.settings));
+$("homeBtn").addEventListener("click", () => { stopTimer(); show("setup"); updateLoopNote(); });
+
+// 解いている途中でうっかりページを閉じたり戻ったりしたときに確認を出す
+
+/* =====================================================================
+   先生用：A4プリント作成
+   ===================================================================== */
+const KANA = ["ア","イ","ウ","エ","オ","カ"];
+const AREA_LABEL = {geo:"地理", hist:"歴史", civ:"公民"};
+function esc(s){ return String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+function unitLabel(u){ return UNITS[u] || u; }
+
+function buildTeacherUI(){
+  const box = $("pCatOpts");
+  CATS.forEach((c,n) => box.appendChild(radio("pcat", c.key, c.label, n===0)));
+  [10,20,30,40].forEach((c,n) => $("pCountOpts").appendChild(radio("pcount", String(c), c+"問", n===1)));
+  [["all","全分野（6題）"],["geo","地理（3題）"],["hist","歴史（3題）"],["civ","公民（3題）"]]
+    .forEach(([k,l],n) => $("pAreaOpts").appendChild(radio("parea", k, l, n===0)));
+  document.querySelectorAll('input[name="ptype"]').forEach(i => i.addEventListener("change", syncTeacherUI));
+  document.querySelectorAll('input[name="pcat"]').forEach(i => i.addEventListener("change", refreshUnitSelect));
+  refreshUnitSelect(); syncTeacherUI();
+}
+function syncTeacherUI(){
+  const t = document.querySelector('input[name="ptype"]:checked').value;
+  $("pIchimon").classList.toggle("hidden", t!=="ichimon");
+  $("pNyushi").classList.toggle("hidden", t!=="nyushi");
+}
+function refreshUnitSelect(){
+  const cat = document.querySelector('input[name="pcat"]:checked').value;
+  const pool = poolFor(cat); const cnt = {};
+  pool.forEach(q => { cnt[q.unit] = (cnt[q.unit]||0) + 1; });
+  const sel = $("pUnit"); sel.innerHTML = "";
+  const all = document.createElement("option"); all.value=""; all.textContent="すべての単元（"+pool.length+"問）"; sel.appendChild(all);
+  Object.keys(UNITS).filter(u => cnt[u]).forEach(u => {
+    const o=document.createElement("option"); o.value=u; o.textContent=unitLabel(u)+"（"+cnt[u]+"問）"; sel.appendChild(o);
+  });
+}
+function readPrintSettings(){
+  return {
+    type: document.querySelector('input[name="ptype"]:checked').value,
+    cat: document.querySelector('input[name="pcat"]:checked').value,
+    unit: $("pUnit").value,
+    count: Number(document.querySelector('input[name="pcount"]:checked').value),
+    area: document.querySelector('input[name="parea"]:checked').value,
+    title: $("pTitle").value.trim() || "社会科 自習課題",
+    withAnswer: $("pAnswer").checked,
+    withKousei: $("pKousei").checked,
+    showTag: $("pTag").checked
+  };
+}
+
+function sheetHeader(title, sub, full){
+  return `<div class="ph"><div class="pt">${esc(title)}</div><div class="ps">${esc(sub)}</div>
+  <div class="pn"><span>　　月　　日</span><span>　　年　　組　　番</span><span class="nm">氏名</span><span class="sc">得点　　　／${full||"　　"}</span></div></div>`;
+}
+
+/* ---------- 一問一答プリント ---------- */
+function makeIchimon(ps){
+  let pool = poolFor(ps.cat); if(ps.unit) pool = pool.filter(q => q.unit===ps.unit);
+  const qs = shuffle(pool.slice()).slice(0, Math.min(ps.count, pool.length));
+  const rows = [], keys = [];
+  qs.forEach((q,n) => {
+    let body, ans;
+    if(q.type==="tf"){
+      body = `<div class="ich-c">（○か×）</div>`; ans = q.answer ? "○" : "×";
+    } else {
+      const order = shuffle([0,1,2,3]);
+      body = `<div class="ich-c">` + order.map((ci,k) => `<span>${KANA[k]}　${esc(q.choices[ci])}</span>`).join("") + `</div>`;
+      ans = KANA[order.indexOf(q.answer)];
+    }
+    rows.push(`<div class="item ich" data-id="${q.id}" data-ans="${ans}"><div class="ich-m"><div class="ich-q"><b>${n+1}</b>${esc(q.q)}</div>${body}</div><span class="abox s"></span></div>`);
+    keys.push(`<tr><td>${n+1}</td><td class="ka">${ans}${q.type==="choice" ? "（"+esc(q.choices[q.answer])+"）" : ""}</td><td class="ke">${esc(q.exp)}</td></tr>`);
+  });
+  const sub = CAT_LABEL[ps.cat] + (ps.unit ? "　" + unitLabel(ps.unit) : "") + "　一問一答 " + qs.length + "問";
+  const uc = {}; qs.forEach(q => uc[q.unit] = (uc[q.unit]||0) + 1);
+  const kousei = `<div class="kousei"><div class="dm-ah">出題構成表（指導要領の内容別）</div><table class="keys kt"><tr><th>指導要領の内容</th><th>問題数</th></tr>${
+    Object.keys(UNITS).filter(u => uc[u]).map(u => `<tr><td>${esc(unitLabel(u))}</td><td>${uc[u]}</td></tr>`).join("")}<tr class="tt"><td>合計</td><td>${qs.length}</td></tr></table>
+    <p class="kn">※一問一答はすべて観点「知識・技能」の問題です。</p></div>`;
+  let html = `<div class="page">${sheetHeader(ps.title, sub, qs.length+"問")}
+    <p class="inst">四択問題は、ア〜エから一つ選び、記号で答えなさい。○×問題は、正しければ○、まちがっていれば×を書きなさい。</p>
+    <div class="cols2">${rows.join("")}</div></div>`;
+  if(ps.withAnswer || ps.withKousei) html += `<div class="page ans">${sheetHeader(ps.title + (ps.withAnswer ? "　解答・解説" : "　出題構成表"), sub, qs.length+"問")}${ps.withKousei ? kousei : ""}${ps.withAnswer ?
+    `<table class="keys"><tr><th>番号</th><th>正解</th><th>解説</th></tr>${keys.join("")}</table>` : ""}</div>`;
+  return html;
+}
+
+/* ---------- 入試風プリント ---------- */
+/* ---------- 観点と配点 ---------- */
+const KANTEN = {K:"知識・技能", T:"思考・判断・表現"};
+const KANTEN_S = {K:"知・技", T:"思・判・表"};
+const TYPE_LABEL = {choice:"選択", word:"語句", order:"並べかえ", write:"記述"};
+function kantenOf(it){ return it.k || (it.type==="write" ? "T" : "K"); }
+// 配点の重み：記述4、並べかえ・思考の選択3、そのほか2（これを合計100点に換算）
+function weightOf(it){ return it.type==="write" ? 4 : (it.type==="order" || kantenOf(it)==="T") ? 3 : 2; }
+function allocate(weights, total){
+  const sum = weights.reduce((a,b) => a+b, 0);
+  const raw = weights.map(w => w*total/sum);
+  const pts = raw.map(Math.floor); let left = total - pts.reduce((a,b) => a+b, 0);
+  raw.map((r,i) => [r - Math.floor(r), i]).sort((a,b) => b[0]-a[0]).slice(0,left).forEach(([,i]) => pts[i]++);
+  return pts;
+}
+// 実際の配点（100点換算・整数）で、思考・判断・表現の割合を出す
+function thinkShare(sets){
+  const flat = sets.flatMap(s => s.items), pts = allocate(flat.map(weightOf), 100);
+  return flat.reduce((a,it,i) => a + (kantenOf(it)==="T" ? pts[i] : 0), 0) / 100;
+}
+// 分野ごとの配点の差（いちばん多い分野と少ない分野の差）
+function areaSpread(sets){
+  const flat = sets.flatMap(s => s.items.map(it => [s.area, it])), pts = allocate(flat.map(x => weightOf(x[1])), 100);
+  const a = {}; flat.forEach((x,i) => a[x[0]] = (a[x[0]]||0) + pts[i]);
+  const v = Object.values(a); return Math.max(...v) - Math.min(...v);
+}
+// 入試のバランスに近づける：思考・判断・表現の配点が3〜4割、分野ごとの配点の差が6点以内
+const THINK_MIN = 0.30, THINK_MAX = 0.40, AREA_SPREAD_MAX = 6;
+function pickSets(area){
+  const bySetOrder = (x,y) => SETS.indexOf(x) - SETS.indexOf(y);
+  // 1分野だけのときは、その分野の大問から3題をランダムに選ぶ
+  if(area !== "all") return shuffle(SETS.filter(s => s.area===area)).slice(0,3).sort(bySetOrder);
+  // 山形県の公立高校入試と同じく、地理2・歴史2・公民2の順に6題
+  let best = null, bestGap = 9;
+  for(let tries=0; tries<300; tries++){
+    const cand = ["geo","hist","civ"].flatMap(a => shuffle(SETS.filter(s => s.area===a)).slice(0,2).sort(bySetOrder));
+    const r = thinkShare(cand);
+    const sp = areaSpread(cand);
+    if(r >= THINK_MIN && r <= THINK_MAX && sp <= AREA_SPREAD_MAX) return cand;
+    const gap = Math.abs(r - (THINK_MIN+THINK_MAX)/2) + Math.max(0, sp - AREA_SPREAD_MAX)/100;
+    if(gap < bestGap){ best = cand; bestGap = gap; }
+  }
+  return best;
+}
+function renderItem(it, n, pt, showTag){
+  const tag = showTag ? `<span class="ptag">【${KANTEN_S[kantenOf(it)]}・${pt}点】</span>` : "";
+  const no = `(${n})`;
+  if(it.type==="choice" || it.type==="order"){
+    let order = it.choices.map((_,i) => i);
+    if(it.type==="order"){ do { shuffle(order); } while(order.length>1 && order.every((v,i) => v===i)); }
+    else if(!it.fixed) shuffle(order);
+    const ch = `<div class="ny-c">` + order.map((ci,k) => `<span>${KANA[k]}　${esc(it.choices[ci])}</span>`).join("") + `</div>`;
+    const ans = it.type==="order"
+      ? it.choices.map((_,i) => KANA[order.indexOf(i)]).join("→")
+      : KANA[order.indexOf(it.answer)] + "（" + it.choices[it.answer] + "）";
+    const box = it.type==="order" ? `<span class="abox l"></span>` : `<span class="abox s"></span>`;
+    return {html:`<div class="item ny" data-type="${it.type}" data-ans="${esc(ans)}"><div class="ny-q">${no}　${esc(it.q)}${tag}</div><div class="ny-row">${ch}${box}</div></div>`, ans};
+  }
+  if(it.type==="word")
+    return {html:`<div class="item ny" data-type="word"><div class="ny-row"><div class="ny-q">${no}　${esc(it.q)}${tag}</div><span class="abox l"></span></div></div>`, ans:it.answer};
+  return {html:`<div class="item ny" data-type="write"><div class="ny-q">${no}　${esc(it.q)}${tag}</div><div class="wbox"></div></div>`, ans:it.answer};
+}
+function makeNyushi(ps){
+  const sets = pickSets(ps.area);
+  const flat = sets.flatMap(s => s.items);
+  const pts = allocate(flat.map(weightOf), 100);
+  let p = 0;
+  const qparts = [], aparts = [], rows = [];
+  const tot = {K:[0,0], T:[0,0], area:{geo:0,hist:0,civ:0}, type:{choice:0,word:0,order:0,write:0}};
+  sets.forEach((s,d) => {
+    const items = s.items.map((it,i) => { const pt = pts[p++]; return {it, pt, k:kantenOf(it), r:renderItem(it, i+1, pt, ps.showTag)}; });
+    qparts.push(`<div class="dm" data-set="${s.id}"><div class="dm-top"><div class="dm-h"><span class="dm-n">${d+1}</span>${esc(s.lead)}</div>
+      <div class="mat">${s.mat}</div></div>${items.map(x => x.r.html).join("")}</div>`);
+    aparts.push(`<div class="dm-ans"><div class="dm-ah"><span class="dm-n">${d+1}</span>${esc(s.title)}<span class="unit">${s.units.map(unitLabel).map(esc).join("／")}</span></div>
+      <table class="keys"><tr><th></th><th>正解</th><th>観点</th><th>配点</th><th>解説</th></tr>${items.map((x,i) => `<tr><td>(${i+1})</td><td class="ka">${esc(x.r.ans)}${
+        x.it.type==="write" ? `<div class="kp">採点の目安：${esc(x.it.point)}</div>` : ""}</td><td class="kk">${KANTEN_S[x.k]}</td><td class="kpt">${x.pt}</td><td class="ke">${esc(x.it.exp||"")}</td></tr>`).join("")}</table></div>`);
+    // 構成表の1行
+    const r = {K:[0,0], T:[0,0], type:{choice:0,word:0,order:0,write:0}, pt:0};
+    items.forEach(x => { r[x.k][0]++; r[x.k][1]+=x.pt; r.type[x.it.type]++; r.pt+=x.pt; });
+    ["K","T"].forEach(k => { tot[k][0]+=r[k][0]; tot[k][1]+=r[k][1]; });
+    Object.keys(r.type).forEach(t => tot.type[t]+=r.type[t]); tot.area[s.area]+=r.pt;
+    const form = Object.keys(r.type).filter(t => r.type[t]).map(t => TYPE_LABEL[t]+r.type[t]).join("・");
+    rows.push(`<tr><td>${d+1}</td><td>${AREA_LABEL[s.area]}：${esc(s.title)}<div class="unit2">${s.units.map(unitLabel).map(esc).join("／")}</div></td>
+      <td class="n">${r.K[0]}</td><td class="n">${r.K[1]}</td><td class="n">${r.T[0]}</td><td class="n">${r.T[1]}</td><td class="fm">${form}</td><td class="ptc"><b>${r.pt}</b></td></tr>`);
+  });
+  const n = flat.length, pct = x => Math.round(x) + "%";
+  const formAll = Object.keys(tot.type).map(t => TYPE_LABEL[t]+tot.type[t]).join("・");
+  const kousei = `<div class="kousei" data-think="${tot.T[1]}">
+    <div class="dm-ah">出題構成表（分野・観点・配点）</div>
+    <table class="keys kt"><tr><th rowspan="2">大問</th><th rowspan="2">分野・題材・指導要領の内容</th><th colspan="2">知識・技能</th><th colspan="2">思考・判断・表現</th><th rowspan="2">出題形式</th><th rowspan="2">配点</th></tr>
+    <tr><th>問</th><th>点</th><th>問</th><th>点</th></tr>${rows.join("")}
+    <tr class="tt"><td colspan="2">合計（小問${n}問）</td><td class="n">${tot.K[0]}</td><td class="n">${tot.K[1]}</td><td class="n">${tot.T[0]}</td><td class="n">${tot.T[1]}</td><td class="fm">${formAll}</td><td class="ptc">100</td></tr>
+    <tr class="tt"><td colspan="2">割合（配点）</td><td colspan="2">${pct(tot.K[1])}</td><td colspan="2">${pct(tot.T[1])}</td><td colspan="2"></td></tr></table>
+    <div class="bal"><span>観点</span><div class="bbar"><i class="bk" style="width:${tot.K[1]}%">知識・技能 ${tot.K[1]}点</i><i class="bt" style="width:${tot.T[1]}%">思考・判断・表現 ${tot.T[1]}点</i></div></div>
+    <div class="bal"><span>分野</span><div class="bbar">${["geo","hist","civ"].filter(a => tot.area[a]).map((a,i) => `<i class="ba${i}" style="width:${tot.area[a]}%">${AREA_LABEL[a]} ${tot.area[a]}点</i>`).join("")}</div></div>
+    <p class="kn">※配点は、記述4・並べかえ3・思考を問う選択3・そのほか2の比率で、合計100点に自動換算しています。<br>
+    ※「全分野」は、思考・判断・表現の配点が30〜40%、分野ごとの配点の差が6点以内になる組み合わせを選んでいます。<br>
+    ※観点「主体的に学習に取り組む態度」は、ペーパーテストでは評価しにくいため、この表には入れていません。</p></div>`;
+  const sub = (ps.area==="all" ? "全分野" : AREA_LABEL[ps.area]) + "　入試問題スタイル（大問" + sets.length + "題・100点）";
+  let html = `<div class="page">${sheetHeader(ps.title, sub, "100")}${qparts.join("")}</div>`;
+  if(ps.withKousei || ps.withAnswer)
+    html += `<div class="page ans">${sheetHeader(ps.title + (ps.withAnswer ? "　解答・解説" : "　出題構成表"), sub, "100")}${ps.withKousei ? kousei : ""}${ps.withAnswer ? aparts.join("") : ""}</div>`;
+  return html;
+}
+
+let lastPrint = null;
+function generatePrint(ps){
+  lastPrint = ps;
+  $("sheet").innerHTML = ps.type==="ichimon" ? makeIchimon(ps) : makeNyushi(ps);
+  document.body.classList.add("wide");
+  show("printView");
+}
+function openTeacher(){ document.body.classList.remove("wide"); show("teacher"); }
+
+buildTeacherUI();
+$("teacherLink").addEventListener("click", e => { e.preventDefault(); openTeacher(); });
+$("pBack").addEventListener("click", () => { document.body.classList.remove("wide"); show("setup"); });
+$("pMake").addEventListener("click", () => generatePrint(readPrintSettings()));
+$("pPrint").addEventListener("click", () => window.print());
+$("pRemake").addEventListener("click", () => generatePrint(lastPrint));
+$("pEdit").addEventListener("click", openTeacher);
+if(location.hash === "#print") openTeacher();
+
+window.addEventListener("beforeunload", e => {
+  if(S && !S.finished){ e.preventDefault(); e.returnValue=""; }
+});
+</script>
+</body>
+</html>
