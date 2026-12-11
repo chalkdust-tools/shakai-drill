@@ -115,8 +115,19 @@ button{font-family:inherit}
 .chk input{width:22px; height:22px}
 .opt small{font-weight:normal; font-size:14px}
 .opt span{flex-direction:column}
-.tlink{text-align:center; margin-top:28px}
-.tlink a{color:var(--sub); font-size:14px}
+.rpreset{display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px}
+.rb{font-family:inherit; font-size:14px; padding:6px 10px; border:1px solid var(--main); color:var(--main); background:#fff; border-radius:8px; cursor:pointer; min-height:38px}
+.rb:active{background:var(--main-l)}
+.rg{border:1px solid var(--line); border-radius:10px; padding:8px 12px; margin:8px 0}
+.rg .rcat{font-weight:bold; font-size:17px}
+.runits{display:grid; grid-template-columns:repeat(auto-fill,minmax(230px,1fr)); gap:2px 12px; margin:6px 0 2px 6px}
+.rg label{display:flex; align-items:center; gap:8px; cursor:pointer; font-size:15px; min-height:34px}
+.rg input{width:20px; height:20px; flex:none}
+.rg .cnt{color:var(--sub); font-size:13px}
+.rinfo{font-weight:bold; color:var(--main); margin:10px 0 0}
+.rinfo.warn{color:var(--ng)}
+.tbtn{margin-top:22px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; min-height:64px}
+.tbtn small{font-size:13px; font-weight:normal}
 body.wide .wrap{max-width:900px}
 .ptool{display:grid; grid-template-columns:2fr 1fr 1fr; gap:10px; margin:14px 0 6px}
 .ptool .btn{min-height:52px; font-size:17px}
@@ -222,7 +233,7 @@ body.wide .wrap{max-width:900px}
 
   <button class="btn" id="startBtn">スタート</button>
   <p class="note">名前などを入力する必要はありません。答えや結果はどこにも送信されません。</p>
-  <p class="tlink"><a href="#print" id="teacherLink">先生用：A4プリントを作る</a></p>
+  <button class="btn sub tbtn" id="teacherLink">自習課題（A4プリント）を作る<small>先生用：一問一答／入試問題スタイル・解答と出題構成表つき</small></button>
 </section>
 
 <!-- ===== 出題画面 ===== -->
@@ -284,22 +295,31 @@ body.wide .wrap{max-width:900px}
       <label class="opt"><input type="radio" name="ptype" value="nyushi"><span>入試問題スタイル<br><small>（資料つき大問）</small></span></label>
     </div>
   </div>
+  <div class="card" id="pRange">
+    <h2>② 出題範囲（科目・単元）</h2>
+    <div class="rpreset">
+      <button type="button" class="rb" data-preset="all">すべて</button>
+      <button type="button" class="rb" data-preset="world">世界史だけ</button>
+      <button type="button" class="rb" data-preset="japan">日本史だけ</button>
+      <button type="button" class="rb" data-preset="hist">歴史（世界史＋日本史）</button>
+      <button type="button" class="rb" data-preset="geo">地理だけ</button>
+      <button type="button" class="rb" data-preset="civics">公民だけ</button>
+      <button type="button" class="rb" data-preset="none">すべて外す</button>
+    </div>
+    <div id="rangeTree"></div>
+    <p class="rinfo" id="rangeInfo"></p>
+  </div>
   <div class="card" id="pIchimon">
-    <h2>② 分野・単元・問題数</h2>
-    <div class="opts" id="pCatOpts"></div>
-    <h3>単元（中学校学習指導要領の内容項目）</h3>
-    <select id="pUnit" class="sel"></select>
-    <h3>問題数</h3>
+    <h2>③ 問題数</h2>
     <div class="opts" id="pCountOpts"></div>
-    <p class="note">選んだ単元の問題が足りないときは、ある分だけ出題します。</p>
+    <p class="note">選んだ範囲の問題が足りないときは、ある分だけ出題します。</p>
   </div>
   <div class="card hidden" id="pNyushi">
-    <h2>② 分野</h2>
-    <div class="opts" id="pAreaOpts"></div>
-    <p class="note">「全分野」は、山形県の公立高校入試と同じく、地理2題・歴史2題・公民2題の順で6題を出します。</p>
+    <h2>③ 大問の選び方</h2>
+    <p class="note" style="margin-top:0">選んだ範囲に合う大問から出題します。地理・歴史・公民のすべてが範囲に入っているときは、山形県の公立高校入試と同じく各2題・計6題で、観点と分野のバランスをそろえます。1分野だけなら3題、2分野なら各3題までです。</p>
   </div>
   <div class="card">
-    <h2>③ そのほか</h2>
+    <h2>④ そのほか</h2>
     <h3>プリントのタイトル</h3>
     <input type="text" id="pTitle" class="sel" value="社会科 自習課題">
     <label class="chk"><input type="checkbox" id="pAnswer" checked> 解答・解説のページをつける（別ページに印刷されます）</label>
@@ -624,6 +644,8 @@ const UNITS = {
    ---------------------------------------------------------------------
    area : geo（地理） / hist（歴史） / civ（公民）
    units: 指導要領の内容項目（UNITS のキー）
+   cats : 歴史の大問だけ。内容が日本史か世界史か（["japan"]、["japan","world"] など）。
+          出題範囲で「世界史だけ」を選んだときに、日本史中心の大問が出ないようにする
    lead : 大問のリード文
    mat  : 資料（HTMLで書く。表・年表・カード・会話文・図など）
    items: 小問
@@ -689,7 +711,7 @@ const SETS = [
  ]},
 
 /* ---------- 歴史 ---------- */
-{id:"SH1", area:"hist", units:["H-B1","H-B2"], title:"古代から中世の日本",
+{id:"SH1", area:"hist", cats:["japan"], units:["H-B1","H-B2"], title:"古代から中世の日本",
  lead:"次の年表を見て、あとの問いに答えなさい。",
  mat:`<table class="mt"><tr><th>年</th><th>できごと</th></tr>
 <tr><td>607</td><td>小野妹子が（　a　）として隋に送られる</td></tr>
@@ -707,7 +729,7 @@ const SETS = [
   {type:"write", q:"元寇のあと、多くの御家人が幕府に不満をもつようになった。その理由を「恩賞」という語句を使って、簡潔に書きなさい。", answer:"元軍を退けても新しい領地を得られなかったため、幕府は御家人に十分な恩賞を与えられなかったから。", point:"「戦っても十分な恩賞（領地）がもらえなかった」ことが書けていれば正解。"}
  ]},
 
-{id:"SH2", area:"hist", units:["H-B3"], title:"近世の日本",
+{id:"SH2", area:"hist", cats:["japan"], units:["H-B3"], title:"近世の日本",
  lead:"次のカードA〜Dは、ある生徒が近世の人物についてまとめたものである。これを読んで、あとの問いに答えなさい。",
  mat:`<div class="cards">
 <div class="cd"><b>A</b>徳川吉宗　8代将軍となり、享保の改革を行った。民衆の意見を聞くために（　①　）を設けた。</div>
@@ -725,7 +747,7 @@ const SETS = [
   {type:"write", q:"Dの（ ② ）や太閤検地によって、社会はどのように変わったか。「武士」「百姓」という語句を使って、簡潔に書きなさい。", answer:"武士と百姓（農民）の身分の区別がはっきりした。（兵農分離が進んだ。）", point:"「武士と百姓の身分が分かれた（区別された）」ことが書けていれば正解。"}
  ]},
 
-{id:"SH3", area:"hist", units:["H-C1","H-C2"], title:"近代・現代の日本と世界",
+{id:"SH3", area:"hist", cats:["japan","world"], units:["H-C1","H-C2"], title:"近代・現代の日本と世界",
  lead:"次の年表を見て、あとの問いに答えなさい。",
  mat:`<table class="mt"><tr><th>年</th><th>できごと</th></tr>
 <tr><td>1853</td><td>ペリーが浦賀に来航する</td></tr>
@@ -837,7 +859,7 @@ const SETS = [
   {type:"write", q:"(5)の風が続くと、米の収穫量が減ることがある。その理由を「気温」という語句を使って、簡潔に書きなさい。", answer:"夏の気温が上がらず、稲が十分に育たないから。", point:"「気温が上がらない（低い）」ことと「稲が育たない」ことが書けていれば正解。"}
  ]},
 
-{id:"SH4", area:"hist", units:["H-B1","H-B3","H-C1"], title:"日本の文化と作品",
+{id:"SH4", area:"hist", cats:["japan"], units:["H-B1","H-B3","H-C1"], title:"日本の文化と作品",
  lead:"次の表は、日本の文学や美術の作品と、その作者などをまとめたものである。これを見て、あとの問いに答えなさい。",
  mat:`<table class="mt"><tr><th>作品</th><th>作者</th><th>時代</th></tr>
 <tr><td>『源氏物語』</td><td>紫式部</td><td>平安時代</td></tr>
@@ -856,7 +878,7 @@ const SETS = [
   {type:"write", q:"江戸時代、浮世絵は多くの人々に親しまれた。浮世絵が広まった理由の一つを、「版画」という語句を使って、簡潔に書きなさい。", answer:"木版画として大量に刷ることができ、安く手に入ったから。", point:"「版画なので大量に刷れる」ことか「安く買える」ことのどちらかが書けていれば正解。"}
  ]},
 
-{id:"SH5", area:"hist", units:["H-C2"], title:"戦後の日本",
+{id:"SH5", area:"hist", cats:["japan"], units:["H-C2"], title:"戦後の日本",
  lead:"次の年表を見て、あとの問いに答えなさい。",
  mat:`<table class="mt"><tr><th>年</th><th>できごと</th></tr>
 <tr><td>1946</td><td>日本国憲法が公布される</td></tr>
@@ -1138,38 +1160,85 @@ const AREA_LABEL = {geo:"地理", hist:"歴史", civ:"公民"};
 function esc(s){ return String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
 function unitLabel(u){ return UNITS[u] || u; }
 
+/* ---------- 出題範囲（科目・単元） ---------- */
+const RANGE_CATS = ["world","japan","geo","civics"];
+const PERIOD = {"H-B1":"古代まで","H-B2":"中世","H-B3":"近世","H-C1":"近代","H-C2":"現代"};
+// 単元の短い表示名（例：「近世 ── 歴史的分野 B(3)」「B(2) 世界の諸地域」）
+function unitShort(u){
+  const full = unitLabel(u).replace(/^(地理的|歴史的|公民的)分野 /, "");
+  return PERIOD[u] ? PERIOD[u] + "（" + full.split(" ")[0] + "）" : full;
+}
+// 大問（入試スタイル）は、地理=geo、歴史=世界史か日本史、公民=civics の範囲で判定
+const AREA_CATS = {geo:["geo"], hist:["world","japan"], civ:["civics"]};
+function buildRangeTree(){
+  const tree = $("rangeTree"); tree.innerHTML = "";
+  RANGE_CATS.forEach(cat => {
+    const qs = QUESTIONS.filter(q => q.cat===cat), cnt = {};
+    qs.forEach(q => cnt[q.unit] = (cnt[q.unit]||0) + 1);
+    const g = el("div","rg");
+    g.innerHTML = `<label class="rcat"><input type="checkbox" class="rc" data-cat="${cat}" checked>${CAT_LABEL[cat]}<span class="cnt">（${qs.length}問）</span></label>
+      <div class="runits">${Object.keys(UNITS).filter(u => cnt[u]).map(u =>
+        `<label><input type="checkbox" class="ru" data-cat="${cat}" data-unit="${u}" checked>${esc(unitShort(u))}<span class="cnt">${cnt[u]}問</span></label>`).join("")}</div>`;
+    tree.appendChild(g);
+  });
+  tree.addEventListener("change", e => {
+    const t = e.target;
+    if(t.classList.contains("rc")) tree.querySelectorAll(`.ru[data-cat="${t.dataset.cat}"]`).forEach(c => c.checked = t.checked);
+    syncRange();
+  });
+  document.querySelectorAll(".rb").forEach(b => b.addEventListener("click", () => {
+    const pr = b.dataset.preset;
+    const on = c => pr==="all" || pr===c || (pr==="hist" && (c==="world" || c==="japan"));
+    tree.querySelectorAll(".ru").forEach(c => c.checked = on(c.dataset.cat));
+    syncRange();
+  }));
+  syncRange();
+}
+function readRange(){
+  const r = {}; RANGE_CATS.forEach(c => r[c] = []);
+  document.querySelectorAll("#rangeTree .ru:checked").forEach(c => r[c.dataset.cat].push(c.dataset.unit));
+  return r;
+}
+function rangePool(range){ return QUESTIONS.filter(q => range[q.cat] && range[q.cat].includes(q.unit)); }
+// 大問の科目：歴史の大問は cats（日本史／世界史）で判定。なければ分野から決める
+function rangeSets(range){
+  return SETS.filter(s => s.units.some(u => (s.cats || AREA_CATS[s.area]).some(c => range[c].includes(u))));
+}
+function rangeSummary(range){
+  const parts = RANGE_CATS.filter(c => range[c].length).map(c => {
+    const all = new Set(QUESTIONS.filter(q => q.cat===c).map(q => q.unit));
+    return CAT_LABEL[c] + (range[c].length >= all.size ? "" : "（" + range[c].map(u => PERIOD[u] || unitShort(u).split(" ")[0]).join("・") + "）");
+  });
+  return parts.length===4 && parts.every(p => !p.includes("（")) ? "全範囲" : parts.join("、");
+}
+function syncRange(){
+  const tree = $("rangeTree");
+  RANGE_CATS.forEach(cat => {
+    const us = [...tree.querySelectorAll(`.ru[data-cat="${cat}"]`)], n = us.filter(c => c.checked).length;
+    const p = tree.querySelector(`.rc[data-cat="${cat}"]`);
+    p.checked = n===us.length; p.indeterminate = n>0 && n<us.length;
+  });
+  const range = readRange(), nq = rangePool(range).length, ns = rangeSets(range).length;
+  const info = $("rangeInfo");
+  info.textContent = nq===0 ? "範囲が選ばれていません。" : `選んだ範囲：一問一答 ${nq}問 ／ 入試スタイルの大問 ${ns}題`;
+  info.classList.toggle("warn", nq===0);
+}
+
 function buildTeacherUI(){
-  const box = $("pCatOpts");
-  CATS.forEach((c,n) => box.appendChild(radio("pcat", c.key, c.label, n===0)));
   [10,20,30,40].forEach((c,n) => $("pCountOpts").appendChild(radio("pcount", String(c), c+"問", n===1)));
-  [["all","全分野（6題）"],["geo","地理（3題）"],["hist","歴史（3題）"],["civ","公民（3題）"]]
-    .forEach(([k,l],n) => $("pAreaOpts").appendChild(radio("parea", k, l, n===0)));
   document.querySelectorAll('input[name="ptype"]').forEach(i => i.addEventListener("change", syncTeacherUI));
-  document.querySelectorAll('input[name="pcat"]').forEach(i => i.addEventListener("change", refreshUnitSelect));
-  refreshUnitSelect(); syncTeacherUI();
+  buildRangeTree(); syncTeacherUI();
 }
 function syncTeacherUI(){
   const t = document.querySelector('input[name="ptype"]:checked').value;
   $("pIchimon").classList.toggle("hidden", t!=="ichimon");
   $("pNyushi").classList.toggle("hidden", t!=="nyushi");
 }
-function refreshUnitSelect(){
-  const cat = document.querySelector('input[name="pcat"]:checked').value;
-  const pool = poolFor(cat); const cnt = {};
-  pool.forEach(q => { cnt[q.unit] = (cnt[q.unit]||0) + 1; });
-  const sel = $("pUnit"); sel.innerHTML = "";
-  const all = document.createElement("option"); all.value=""; all.textContent="すべての単元（"+pool.length+"問）"; sel.appendChild(all);
-  Object.keys(UNITS).filter(u => cnt[u]).forEach(u => {
-    const o=document.createElement("option"); o.value=u; o.textContent=unitLabel(u)+"（"+cnt[u]+"問）"; sel.appendChild(o);
-  });
-}
 function readPrintSettings(){
   return {
     type: document.querySelector('input[name="ptype"]:checked').value,
-    cat: document.querySelector('input[name="pcat"]:checked').value,
-    unit: $("pUnit").value,
+    range: readRange(),
     count: Number(document.querySelector('input[name="pcount"]:checked').value),
-    area: document.querySelector('input[name="parea"]:checked').value,
     title: $("pTitle").value.trim() || "社会科 自習課題",
     withAnswer: $("pAnswer").checked,
     withKousei: $("pKousei").checked,
@@ -1184,7 +1253,7 @@ function sheetHeader(title, sub, full){
 
 /* ---------- 一問一答プリント ---------- */
 function makeIchimon(ps){
-  let pool = poolFor(ps.cat); if(ps.unit) pool = pool.filter(q => q.unit===ps.unit);
+  const pool = rangePool(ps.range);
   const qs = shuffle(pool.slice()).slice(0, Math.min(ps.count, pool.length));
   const rows = [], keys = [];
   qs.forEach((q,n) => {
@@ -1199,7 +1268,7 @@ function makeIchimon(ps){
     rows.push(`<div class="item ich" data-id="${q.id}" data-ans="${ans}"><div class="ich-m"><div class="ich-q"><b>${n+1}</b>${esc(q.q)}</div>${body}</div><span class="abox s"></span></div>`);
     keys.push(`<tr><td>${n+1}</td><td class="ka">${ans}${q.type==="choice" ? "（"+esc(q.choices[q.answer])+"）" : ""}</td><td class="ke">${esc(q.exp)}</td></tr>`);
   });
-  const sub = CAT_LABEL[ps.cat] + (ps.unit ? "　" + unitLabel(ps.unit) : "") + "　一問一答 " + qs.length + "問";
+  const sub = "出題範囲：" + rangeSummary(ps.range) + "　一問一答 " + qs.length + "問";
   const uc = {}; qs.forEach(q => uc[q.unit] = (uc[q.unit]||0) + 1);
   const kousei = `<div class="kousei"><div class="dm-ah">出題構成表（指導要領の内容別）</div><table class="keys kt"><tr><th>指導要領の内容</th><th>問題数</th></tr>${
     Object.keys(UNITS).filter(u => uc[u]).map(u => `<tr><td>${esc(unitLabel(u))}</td><td>${uc[u]}</td></tr>`).join("")}<tr class="tt"><td>合計</td><td>${qs.length}</td></tr></table>
@@ -1240,19 +1309,22 @@ function areaSpread(sets){
 }
 // 入試のバランスに近づける：思考・判断・表現の配点が3〜4割、分野ごとの配点の差が6点以内
 const THINK_MIN = 0.30, THINK_MAX = 0.40, AREA_SPREAD_MAX = 6;
-function pickSets(area){
+function pickSets(range){
   const bySetOrder = (x,y) => SETS.indexOf(x) - SETS.indexOf(y);
-  // 1分野だけのときは、その分野の大問から3題をランダムに選ぶ
-  if(area !== "all") return shuffle(SETS.filter(s => s.area===area)).slice(0,3).sort(bySetOrder);
+  const cand = rangeSets(range), areas = ["geo","hist","civ"].filter(a => cand.some(s => s.area===a));
+  const byArea = a => cand.filter(s => s.area===a);
+  // 地理・歴史・公民がそろっていない（または大問が2題に満たない分野がある）ときは、分野ごとに最大3題
+  if(areas.length < 3 || areas.some(a => byArea(a).length < 2))
+    return areas.flatMap(a => shuffle(byArea(a)).slice(0,3).sort(bySetOrder));
   // 山形県の公立高校入試と同じく、地理2・歴史2・公民2の順に6題
   let best = null, bestGap = 9;
   for(let tries=0; tries<300; tries++){
-    const cand = ["geo","hist","civ"].flatMap(a => shuffle(SETS.filter(s => s.area===a)).slice(0,2).sort(bySetOrder));
-    const r = thinkShare(cand);
-    const sp = areaSpread(cand);
-    if(r >= THINK_MIN && r <= THINK_MAX && sp <= AREA_SPREAD_MAX) return cand;
+    const pick = ["geo","hist","civ"].flatMap(a => shuffle(byArea(a)).slice(0,2).sort(bySetOrder));
+    const r = thinkShare(pick);
+    const sp = areaSpread(pick);
+    if(r >= THINK_MIN && r <= THINK_MAX && sp <= AREA_SPREAD_MAX) return pick;
     const gap = Math.abs(r - (THINK_MIN+THINK_MAX)/2) + Math.max(0, sp - AREA_SPREAD_MAX)/100;
-    if(gap < bestGap){ best = cand; bestGap = gap; }
+    if(gap < bestGap){ best = pick; bestGap = gap; }
   }
   return best;
 }
@@ -1275,7 +1347,8 @@ function renderItem(it, n, pt, showTag){
   return {html:`<div class="item ny" data-type="write"><div class="ny-q">${no}　${esc(it.q)}${tag}</div><div class="wbox"></div></div>`, ans:it.answer};
 }
 function makeNyushi(ps){
-  const sets = pickSets(ps.area);
+  const sets = pickSets(ps.range);
+  const balanced = new Set(sets.map(s => s.area)).size===3 && sets.length===6;
   const flat = sets.flatMap(s => s.items);
   const pts = allocate(flat.map(weightOf), 100);
   let p = 0;
@@ -1308,9 +1381,9 @@ function makeNyushi(ps){
     <div class="bal"><span>観点</span><div class="bbar"><i class="bk" style="width:${tot.K[1]}%">知識・技能 ${tot.K[1]}点</i><i class="bt" style="width:${tot.T[1]}%">思考・判断・表現 ${tot.T[1]}点</i></div></div>
     <div class="bal"><span>分野</span><div class="bbar">${["geo","hist","civ"].filter(a => tot.area[a]).map((a,i) => `<i class="ba${i}" style="width:${tot.area[a]}%">${AREA_LABEL[a]} ${tot.area[a]}点</i>`).join("")}</div></div>
     <p class="kn">※配点は、記述4・並べかえ3・思考を問う選択3・そのほか2の比率で、合計100点に自動換算しています。<br>
-    ※「全分野」は、思考・判断・表現の配点が30〜40%、分野ごとの配点の差が6点以内になる組み合わせを選んでいます。<br>
+    ${balanced ? "※地理・歴史・公民から各2題、思考・判断・表現の配点が30〜40%、分野ごとの配点の差が6点以内になる組み合わせを選んでいます。<br>" : "※範囲をしぼっているため、観点と分野のバランスの自動調整はしていません。<br>"}
     ※観点「主体的に学習に取り組む態度」は、ペーパーテストでは評価しにくいため、この表には入れていません。</p></div>`;
-  const sub = (ps.area==="all" ? "全分野" : AREA_LABEL[ps.area]) + "　入試問題スタイル（大問" + sets.length + "題・100点）";
+  const sub = "出題範囲：" + rangeSummary(ps.range) + "　入試問題スタイル（大問" + sets.length + "題・100点）";
   let html = `<div class="page">${sheetHeader(ps.title, sub, "100")}${qparts.join("")}</div>`;
   if(ps.withKousei || ps.withAnswer)
     html += `<div class="page ans">${sheetHeader(ps.title + (ps.withAnswer ? "　解答・解説" : "　出題構成表"), sub, "100")}${ps.withKousei ? kousei : ""}${ps.withAnswer ? aparts.join("") : ""}</div>`;
@@ -1319,6 +1392,8 @@ function makeNyushi(ps){
 
 let lastPrint = null;
 function generatePrint(ps){
+  const empty = ps.type==="ichimon" ? rangePool(ps.range).length===0 : rangeSets(ps.range).length===0;
+  if(empty){ alert(ps.type==="ichimon" ? "出題範囲が選ばれていません。科目や単元にチェックを入れてください。" : "選んだ範囲に合う大問がありません。範囲を広げてください。"); return; }
   lastPrint = ps;
   $("sheet").innerHTML = ps.type==="ichimon" ? makeIchimon(ps) : makeNyushi(ps);
   document.body.classList.add("wide");
