@@ -197,6 +197,8 @@ body.wide .wrap{max-width:900px}
 .bk{background:#dbe7f3} .bt{background:#f7dccb} .ba0{background:#e1efd8} .ba1{background:#f6e7c1} .ba2{background:#e3dcef}
 .kn{font-size:8pt; margin:1.5mm 0 0}
 .ptag{font-size:8pt; margin-left:2mm; white-space:nowrap}
+.kiso .ny-c span{margin-right:12mm}
+.kiso .mat{display:inline-block}
 
 @page{size:A4; margin:12mm 13mm}
 @media print{
@@ -286,13 +288,16 @@ body.wide .wrap{max-width:900px}
 <section id="teacher" class="hidden">
   <div class="card">
     <h2>先生用：A4プリントを作る</h2>
-    <p class="note" style="margin-top:0">「プリントを作る」を押すたびに、問題と選択肢の順番が入れかわった新しいプリントができます。</p>
+    <p class="note" style="margin-top:0">基礎チェックA・B・Cは各12問の固定セットです。一問一答と入試問題スタイルは作るたびに変わります。</p>
   </div>
   <div class="card">
     <h2>① プリントの種類</h2>
     <div class="opts">
       <label class="opt"><input type="radio" name="ptype" value="ichimon" checked><span>一問一答<br><small>（アプリと同じ問題）</small></span></label>
       <label class="opt"><input type="radio" name="ptype" value="nyushi"><span>入試問題スタイル<br><small>（資料つき大問）</small></span></label>
+      <label class="opt"><input type="radio" name="ptype" value="kisoA"><span>基礎チェックA<br><small>（二択12問・内容は固定）</small></span></label>
+      <label class="opt"><input type="radio" name="ptype" value="kisoB"><span>基礎チェックB<br><small>（二択12問・内容は固定）</small></span></label>
+      <label class="opt"><input type="radio" name="ptype" value="kisoC"><span>基礎チェックC<br><small>（二択12問・内容は固定）</small></span></label>
     </div>
   </div>
   <div class="card" id="pRange">
@@ -1233,6 +1238,7 @@ function syncTeacherUI(){
   const t = document.querySelector('input[name="ptype"]:checked').value;
   $("pIchimon").classList.toggle("hidden", t!=="ichimon");
   $("pNyushi").classList.toggle("hidden", t!=="nyushi");
+  $("pRange").classList.toggle("hidden", isKiso(t));          // 基礎チェックAは範囲・問題数を使わない
 }
 function readPrintSettings(){
   return {
@@ -1278,6 +1284,58 @@ function makeIchimon(ps){
     <div class="cols2">${rows.join("")}</div></div>`;
   if(ps.withAnswer || ps.withKousei) html += `<div class="page ans">${sheetHeader(ps.title + (ps.withAnswer ? "　解答・解説" : "　出題構成表"), sub, qs.length+"問")}${ps.withKousei ? kousei : ""}${ps.withAnswer ?
     `<table class="keys"><tr><th>番号</th><th>正解</th><th>解説</th></tr>${keys.join("")}</table>` : ""}</div>`;
+  return html;
+}
+
+/* ---------- 基礎チェックA（二択12問・固定セット） ---------- */
+// 出典：先生作成「社会科 基礎チェック A・B・C」のAセット。問題・選択肢の順番・正解は原本のまま（並べかえない）
+const KISO_A = [
+  {h:"1　世界の地理", qs:[
+    {q:"緯度0度の線を何といいますか。", c:["赤道","本初子午線"], a:0, e:"赤道は緯度0度、本初子午線は経度0度です。"},
+    {q:"次の表で、1月の平均気温が高いのはどちらですか。", c:["地点B","地点A"], a:0, e:"1月は、地点Aが5℃、地点Bが24℃です。",
+     mat:{head:["地点","1月","7月"], rows:[["A","5℃","26℃"],["B","24℃","25℃"]], note:"※練習用の数値"}}]},
+  {h:"2　日本の地理", qs:[
+    {q:"冬、日本海側で雪が多くなることに関係する風はどちらですか。", c:["北西の季節風","南東の季節風"], a:0, e:"冬は大陸から北西の季節風が吹き、日本海を渡る間に水分を含みます。"},
+    {q:"山から平地に出た川が運んだ土砂でできる、扇の形の地形はどちらですか。", c:["三角州","扇状地（せんじょうち）"], a:1, e:"扇状地は山地から平地に出たところ、三角州は主に河口にできます。"}]},
+  {h:"3　歴史（古代〜近世）", qs:[
+    {q:"元が日本に攻めてきたころ、鎌倉幕府の執権は誰ですか。", c:["北条泰時","北条時宗"], a:1, e:"元の襲来（元寇）のときの執権は北条時宗です。"},
+    {q:"京都の金閣を建てた将軍は誰ですか。", c:["足利義政","足利義満"], a:1, e:"金閣は足利義満、銀閣は足利義政です。"}]},
+  {h:"4　歴史（近現代）", qs:[
+    {q:"古いほうが先に来る並びはどちらですか。", c:["日清戦争 → 日露戦争","日露戦争 → 日清戦争"], a:0, e:"日清戦争は1894年、日露戦争は1904年に始まりました。"},
+    {q:"明治政府が藩をなくし、府や県を置いた改革はどちらですか。", c:["廃藩置県（はいはんちけん）","地租改正（ちそかいせい）"], a:0, e:"廃藩置県で藩をなくしました。地租改正は土地にかかる税の改革です。"}]},
+  {h:"5　公民（政治・憲法）", qs:[
+    {q:"国の法律をつくる機関はどちらですか。", c:["内閣","国会"], a:1, e:"国会は国の立法機関です。"},
+    {q:"政治のあり方を最終的に決める権力が国民にある、という原則はどちらですか。", c:["平和主義","国民主権"], a:1, e:"主権が国民にあるという原則を国民主権といいます。"}]},
+  {h:"6　公民（経済・くらし）", qs:[
+    {q:"商品を買いたいという側の動きを表す語はどちらですか。", c:["供給","需要"], a:1, e:"買おうとする側が需要、売ろうとする側が供給です。"},
+    {q:"商品を買ったときに代金の一部として負担する税はどちらですか。", c:["消費税","所得税"], a:0, e:"消費税は商品やサービスの購入にかかります。"}]}
+];
+const KISO = {kisoA:KISO_A, kisoB:[{"h": "1　世界の地理", "qs": [{"q": "日本の東に広がる海洋はどれですか。", "c": ["インド洋", "太平洋"], "a": 1, "e": "日本列島の東には太平洋が広がります。"}, {"q": "ブラジルで主に使われる公用語はどちらですか。", "c": ["スペイン語", "ポルトガル語"], "a": 1, "e": "ブラジルの公用語はポルトガル語です。"}]}, {"h": "2　日本の地理", "qs": [{"q": "青森県がある地方はどちらですか。", "c": ["関東地方", "東北地方"], "a": 1, "e": "青森県は東北地方にあり、本州の北端に位置します。"}, {"q": "表のうち、米の収穫量が多いのはどちらですか。", "c": ["地区P", "地区Q"], "a": 0, "e": "米は地区Pが80トン、地区Qが35トンです。", "mat": {"head": ["地区", "米（トン）", "麦（トン）"], "rows": [["P", "80", "25"], ["Q", "35", "60"]], "note": "※練習用の数値"}}]}, {"h": "3　歴史（古代〜近世）", "qs": [{"q": "奈良の大仏がある寺はどちらですか。", "c": ["法隆寺", "東大寺"], "a": 1, "e": "奈良の大仏は東大寺にあります。"}, {"q": "織田信長が城下町などで市場を開きやすくした政策はどちらですか。", "c": ["楽市・楽座", "刀狩"], "a": 0, "e": "楽市・楽座では座の特権をなくすなどして商工業を盛んにしようとしました。"}]}, {"h": "4　歴史（近現代）", "qs": [{"q": "国会の開設などを求めた明治時代の運動はどちらですか。", "c": ["米騒動", "自由民権運動"], "a": 1, "e": "自由民権運動は、国会開設や国民の権利の拡大を求めました。"}, {"q": "1964年に東京オリンピックが開かれたころの日本はどちらですか。", "c": ["明治維新のころ", "高度経済成長期"], "a": 1, "e": "1964年は、戦後の日本経済が大きく成長した時期です。"}]}, {"h": "5　公民（政治・憲法）", "qs": [{"q": "日本国憲法で、国会が指名するのはどちらですか。", "c": ["都道府県知事", "内閣総理大臣"], "a": 1, "e": "内閣総理大臣は国会が指名し、天皇が任命します。"}, {"q": "法律などが憲法に違反していないかを判断するのはどちらですか。", "c": ["内閣", "裁判所"], "a": 1, "e": "裁判所には違憲審査権があります。"}]}, {"h": "6　公民（経済・くらし）", "qs": [{"q": "商品を買う人が減り、売る量が変わらないと、一般に価格はどうなりやすいですか。", "c": ["上がる", "下がる"], "a": 1, "e": "ほかの条件が同じなら、需要の減少により価格は下がる方向に動きます。"}, {"q": "病気や失業などに備えて保険料を出し合う仕組みはどちらですか。", "c": ["公的扶助", "社会保険"], "a": 1, "e": "社会保険は保険料などを財源に、病気・失業などに備える制度です。"}]}], kisoC:[{"h": "1　世界の地理", "qs": [{"q": "世界で最も面積が広い大陸はどちらですか。", "c": ["アフリカ大陸", "ユーラシア大陸"], "a": 1, "e": "ヨーロッパとアジアがつながるユーラシア大陸が最大です。"}, {"q": "乾燥した地域にあり、水を得られる場所を何といいますか。", "c": ["フィヨルド", "オアシス"], "a": 1, "e": "オアシスは、乾燥地の中で水が得られ、人が生活や農業に利用できる場所です。"}]}, {"h": "2　日本の地理", "qs": [{"q": "東京・横浜を中心に広がる工業地帯はどちらですか。", "c": ["京浜工業地帯", "中京工業地帯"], "a": 0, "e": "東京・横浜の一帯が京浜、名古屋を中心とするのが中京です。"}, {"q": "表で、1月と7月の気温差が大きいのはどちらですか。", "c": ["地点Y", "地点X"], "a": 0, "e": "地点Xは25−10＝15℃、地点Yは27−0＝27℃の差です。", "mat": {"head": ["地点", "1月", "7月"], "rows": [["X", "10℃", "25℃"], ["Y", "0℃", "27℃"]], "note": "※練習用の数値"}}]}, {"h": "3　歴史（古代〜近世）", "qs": [{"q": "米づくりが広まった時代はどちらですか。", "c": ["弥生時代", "縄文時代"], "a": 0, "e": "水田での米づくりは弥生時代に広まりました。"}, {"q": "豊臣秀吉が、田畑の面積などを調べさせた政策はどちらですか。", "c": ["刀狩", "太閤検地（たいこうけんち）"], "a": 1, "e": "太閤検地は田畑を調べる政策。刀狩では農民などから武器を取り上げました。"}]}, {"h": "4　歴史（近現代）", "qs": [{"q": "1889年に発布された憲法はどちらですか。", "c": ["大日本帝国憲法", "日本国憲法"], "a": 0, "e": "1889年に大日本帝国憲法が発布されました。"}, {"q": "先に起きたできごとはどちらですか。", "c": ["関東大震災", "第二次世界大戦の終結"], "a": 0, "e": "関東大震災は1923年、第二次世界大戦の終結は1945年です。"}]}, {"h": "5　公民（政治・憲法）", "qs": [{"q": "日本の国会をつくる二つの議院のうち、衆議院ともう一つはどちらですか。", "c": ["内閣", "参議院"], "a": 1, "e": "日本の国会は衆議院と参議院の二院制です。"}, {"q": "市長を選ぶために投票をするのは誰ですか。", "c": ["市議会議員だけ", "選挙権のある市民"], "a": 1, "e": "市長は、選挙権のある市民の直接選挙で選ばれます。"}]}, {"h": "6　公民（経済・くらし）", "qs": [{"q": "働いた人が、その仕事の対価として受け取るお金はどちらですか。", "c": ["利子", "賃金"], "a": 1, "e": "仕事の対価として働く人に支払われるお金は賃金です。"}, {"q": "日本で紙幣（銀行券）を発行する機関はどちらですか。", "c": ["日本銀行", "民間の銀行"], "a": 0, "e": "日本銀行は中央銀行で、日本銀行券を発行します。"}]}]};
+const isKiso = type => Object.hasOwn(KISO,type);
+function makeKiso(ps){
+  const sections = KISO[ps.type];
+  const letter = ps.type.slice(-1);
+  const total = sections.reduce((n,s) => n + s.qs.length, 0);
+  const sub = "社会科 基礎チェック" + letter + "　二択" + total + "問（各1点）　目安10〜12分";
+  const qparts = [], aparts = [];
+  sections.forEach((sec, d) => {
+    const items = sec.qs.map((it, i) => {
+      const mat = it.mat ? `<div class="mat"><table class="mt" style="width:auto"><tr>${it.mat.head.map(x => `<th>${esc(x)}</th>`).join("")}</tr>${
+        it.mat.rows.map(r => `<tr>${r.map(x => `<td>${esc(x)}</td>`).join("")}</tr>`).join("")}</table><div class="kn">${esc(it.mat.note)}</div></div>` : "";
+      const ans = KANA[it.a] + "（" + it.c[it.a] + "）";
+      return {ans, e:it.e, html:`<div class="item ny" data-type="choice" data-ans="${esc(ans)}">${mat}<div class="ny-q">(${i+1})　${esc(it.q)}</div>
+        <div class="ny-c">${it.c.map((x,k) => `<span>${KANA[k]}　${esc(x)}</span>`).join("")}</div></div>`};
+    });
+    qparts.push(`<div class="dm" data-set="${ps.type}-${d+1}"><div class="dm-h"><span class="dm-n">${d+1}</span>${esc(sec.h.replace(/^\d+　/,""))}</div>${items.map(x => x.html).join("")}</div>`);
+    aparts.push(`<div class="dm-ans"><div class="dm-ah"><span class="dm-n">${d+1}</span>${esc(sec.h.replace(/^\d+　/,""))}</div>
+      <table class="keys"><tr><th></th><th>正解</th><th>解説</th></tr>${items.map((x,i) => `<tr><td>(${i+1})</td><td class="ka">${esc(x.ans)}</td><td class="ke">${esc(x.e)}</td></tr>`).join("")}</table></div>`);
+  });
+  const kousei = `<div class="kousei"><div class="dm-ah">出題構成表</div><table class="keys kt"><tr><th>大問</th><th>分野</th><th>問題数</th></tr>${
+    sections.map((s,d) => `<tr><td>${d+1}</td><td>${esc(s.h.replace(/^\d+　/,""))}</td><td>${s.qs.length}</td></tr>`).join("")}<tr class="tt"><td colspan="2">合計</td><td>${total}</td></tr></table>
+    <p class="kn">※すべて二択（観点「知識・技能」）。表の数値は練習用です。</p></div>`;
+  let html = `<div class="page kiso">${sheetHeader(ps.title, sub, total)}
+    <p class="inst"><b>各問いで、正しい方（ア・イ）に○をつけましょう。</b></p>${qparts.join("")}</div>`;
+  if(ps.withAnswer || ps.withKousei) html += `<div class="page ans">${sheetHeader(ps.title + (ps.withAnswer ? "　解答・解説" : "　出題構成表"), sub, total)}${ps.withKousei ? kousei : ""}${ps.withAnswer ? aparts.join("") : ""}</div>`;
   return html;
 }
 
@@ -1392,10 +1450,10 @@ function makeNyushi(ps){
 
 let lastPrint = null;
 function generatePrint(ps){
-  const empty = ps.type==="ichimon" ? rangePool(ps.range).length===0 : rangeSets(ps.range).length===0;
+  const empty = isKiso(ps.type) ? false : ps.type==="ichimon" ? rangePool(ps.range).length===0 : rangeSets(ps.range).length===0;
   if(empty){ alert(ps.type==="ichimon" ? "出題範囲が選ばれていません。科目や単元にチェックを入れてください。" : "選んだ範囲に合う大問がありません。範囲を広げてください。"); return; }
   lastPrint = ps;
-  $("sheet").innerHTML = ps.type==="ichimon" ? makeIchimon(ps) : makeNyushi(ps);
+  $("sheet").innerHTML = isKiso(ps.type) ? makeKiso(ps) : ps.type==="ichimon" ? makeIchimon(ps) : makeNyushi(ps);
   document.body.classList.add("wide");
   show("printView");
 }
